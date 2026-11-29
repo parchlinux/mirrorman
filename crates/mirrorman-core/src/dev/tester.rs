@@ -5,6 +5,9 @@ use super::models::DevMirror;
 
 const USER_AGENT: &str = "mirrorman/0.6.0";
 
+/// Shared, concurrently-written mirror test results: (mirror index, ping time).
+type MirrorResults = Arc<Mutex<Vec<(usize, Option<f64>)>>>;
+
 /// Tests a single endpoint with a GET request, returning response latency in milliseconds.
 pub fn test_single_endpoint(client: &reqwest::blocking::Client, ping_url: &str) -> Option<f64> {
     let start = Instant::now();
@@ -33,7 +36,7 @@ pub fn test_dev_mirrors(mirrors: &mut [DevMirror], max_workers: usize) {
             .collect(),
     ));
 
-    let results: Arc<Mutex<Vec<(usize, Option<f64>)>>> = Arc::new(Mutex::new(Vec::new()));
+    let results: MirrorResults = Arc::new(Mutex::new(Vec::new()));
 
     let client = match reqwest::blocking::Client::builder()
         .user_agent(USER_AGENT)

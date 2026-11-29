@@ -18,9 +18,7 @@ struct AppState {
 type SharedState = Rc<RefCell<AppState>>;
 
 fn main() -> glib::ExitCode {
-    let app = adw::Application::builder()
-        .application_id(APP_ID)
-        .build();
+    let app = adw::Application::builder().application_id(APP_ID).build();
 
     app.connect_activate(build_ui);
     app.run()
@@ -200,7 +198,9 @@ fn refresh_overview_list(
         let status_page = adw::StatusPage::builder()
             .icon_name("application-x-executable-symbolic")
             .title("No Developer Tools Detected")
-            .description("Install pip, npm, cargo, go, gem, or composer to manage their package mirrors.")
+            .description(
+                "Install pip, npm, cargo, go, gem, or composer to manage their package mirrors.",
+            )
             .build();
         let group = adw::PreferencesGroup::new();
         group.add(&status_page);
@@ -221,12 +221,17 @@ fn refresh_overview_list(
             .activatable(true)
             .build();
 
-        row.add_prefix(&gtk4::Image::from_icon_name("application-x-executable-symbolic"));
+        row.add_prefix(&gtk4::Image::from_icon_name(
+            "application-x-executable-symbolic",
+        ));
 
         // If benchmarked, display latency pill
         if let Some(tested) = state.borrow().benchmarked_mirrors.get(&status.kind) {
             if let Some(curr_mirror) = &status.current_mirror {
-                if let Some(m) = tested.iter().find(|m| m.url.trim_end_matches('/') == curr_mirror.trim_end_matches('/')) {
+                if let Some(m) = tested
+                    .iter()
+                    .find(|m| m.url.trim_end_matches('/') == curr_mirror.trim_end_matches('/'))
+                {
                     if let Some(ms) = m.speed {
                         let badge = make_latency_badge(ms);
                         row.add_suffix(&badge);
@@ -400,7 +405,12 @@ fn rebuild_detail_content(
 
     let mirror_row = adw::ActionRow::builder()
         .title("Current Mirror")
-        .subtitle(current_status.current_mirror.as_deref().unwrap_or("Default"))
+        .subtitle(
+            current_status
+                .current_mirror
+                .as_deref()
+                .unwrap_or("Default"),
+        )
         .build();
     mirror_row.add_prefix(&gtk4::Image::from_icon_name("network-server-symbolic"));
     config_group.add(&mirror_row);
@@ -440,7 +450,8 @@ fn rebuild_detail_content(
             let toast = adw::Toast::new(&format!("Failed to reset: {e}"));
             toast_clone.add_toast(toast);
         } else {
-            let toast = adw::Toast::new(&format!("Reset {} to default mirror", kind.display_name()));
+            let toast =
+                adw::Toast::new(&format!("Reset {} to default mirror", kind.display_name()));
             toast_clone.add_toast(toast);
             rebuild_detail_content(
                 kind,
@@ -533,36 +544,34 @@ fn rebuild_detail_content(
             let win_clone = window.clone();
             let overview_clone = overview_toolbar.clone();
 
-            let do_apply = move || {
-                match set_ecosystem_mirror(kind, &mirror_clone.name) {
-                    Ok(_) => {
-                        let toast = adw::Toast::new(&format!(
-                            "Switched {} to {}",
-                            kind.display_name(),
-                            mirror_clone.name
-                        ));
-                        toast_clone.add_toast(toast);
-                        rebuild_detail_content(
-                            kind,
-                            &toolbar_clone,
-                            &nav_clone,
-                            &state_clone,
-                            &toast_clone,
-                            &win_clone,
-                            &overview_clone,
-                        );
-                        refresh_overview_list(
-                            &overview_clone,
-                            &nav_clone,
-                            &state_clone,
-                            &toast_clone,
-                            &win_clone,
-                        );
-                    }
-                    Err(e) => {
-                        let toast = adw::Toast::new(&format!("Error: {e}"));
-                        toast_clone.add_toast(toast);
-                    }
+            let do_apply = move || match set_ecosystem_mirror(kind, &mirror_clone.name) {
+                Ok(_) => {
+                    let toast = adw::Toast::new(&format!(
+                        "Switched {} to {}",
+                        kind.display_name(),
+                        mirror_clone.name
+                    ));
+                    toast_clone.add_toast(toast);
+                    rebuild_detail_content(
+                        kind,
+                        &toolbar_clone,
+                        &nav_clone,
+                        &state_clone,
+                        &toast_clone,
+                        &win_clone,
+                        &overview_clone,
+                    );
+                    refresh_overview_list(
+                        &overview_clone,
+                        &nav_clone,
+                        &state_clone,
+                        &toast_clone,
+                        &win_clone,
+                    );
+                }
+                Err(e) => {
+                    let toast = adw::Toast::new(&format!("Error: {e}"));
+                    toast_clone.add_toast(toast);
                 }
             };
 

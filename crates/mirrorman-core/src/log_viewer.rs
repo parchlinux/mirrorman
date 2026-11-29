@@ -43,7 +43,10 @@ pub fn parse_log_str(content: &str) -> Vec<LogEntry> {
                     };
 
                     let (pkg, ver) = if let Some((p, v)) = detail.split_once(' ') {
-                        (p.to_string(), v.trim_matches(|c| c == '(' || c == ')').to_string())
+                        (
+                            p.to_string(),
+                            v.trim_matches(|c| c == '(' || c == ')').to_string(),
+                        )
                     } else {
                         (detail.to_string(), String::new())
                     };

@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use super::{is_command_in_path, EcosystemDetector};
 use crate::dev::models::{DevEcosystemKind, DevMirror};
 
+#[derive(Default)]
 pub struct GemDetector;
 
 impl GemDetector {

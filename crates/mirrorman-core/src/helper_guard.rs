@@ -167,7 +167,9 @@ mod tests {
     fn cp_abuse_rejected() {
         assert!(validate_cp_args(&v(&["/etc/shadow", "/tmp/x"])).is_err());
         assert!(validate_cp_args(&v(&["/etc/pacman.d/mirrorlist", "/tmp/x"])).is_err());
-        assert!(validate_cp_args(&v(&["/etc/pacman.d/mirrorlist", "/etc/pacman.d/../shadow"])).is_err());
+        assert!(
+            validate_cp_args(&v(&["/etc/pacman.d/mirrorlist", "/etc/pacman.d/../shadow"])).is_err()
+        );
         assert!(validate_cp_args(&v(&["/etc/pacman.d/mirrorlist"])).is_err());
     }
 
@@ -190,15 +192,24 @@ mod tests {
     #[test]
     fn pacman_key_abuse_rejected() {
         assert!(validate_pacman_key_args(&v(&["--recv-key", "bash"])).is_err());
-        assert!(validate_pacman_key_args(&v(&["--recv-key", "AB", "--keyserver", "evil.example"])).is_err());
+        assert!(
+            validate_pacman_key_args(&v(&["--recv-key", "AB", "--keyserver", "evil.example"]))
+                .is_err()
+        );
         assert!(validate_pacman_key_args(&v(&["--lsign-key", "--init"])).is_err());
     }
 
     #[test]
     fn run_command_whitelist() {
-        assert!(validate_run_command("cp", &v(&["/etc/pacman.d/mirrorlist", "/etc/pacman.d/mirrorlist.bak"])).is_ok());
+        assert!(validate_run_command(
+            "cp",
+            &v(&["/etc/pacman.d/mirrorlist", "/etc/pacman.d/mirrorlist.bak"])
+        )
+        .is_ok());
         assert!(validate_run_command("bash", &v(&["-c", "rm -rf /"])).is_err());
-        assert!(validate_run_command("curl", &v(&["-O", "https://blackarch.org/strap.sh"])).is_err());
+        assert!(
+            validate_run_command("curl", &v(&["-O", "https://blackarch.org/strap.sh"])).is_err()
+        );
         assert!(validate_run_command("pacman", &v(&["-Syy"])).is_err());
         assert!(validate_run_command("systemctl", &v(&["poweroff"])).is_err());
     }

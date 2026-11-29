@@ -4,6 +4,7 @@ use std::process::Command;
 use super::{is_command_in_path, EcosystemDetector};
 use crate::dev::models::{DevEcosystemKind, DevMirror};
 
+#[derive(Default)]
 pub struct GoDetector;
 
 impl GoDetector {
@@ -87,9 +88,7 @@ impl EcosystemDetector for GoDetector {
 
     fn reset_mirror(&self) -> Result<(), String> {
         if is_command_in_path("go") {
-            let _ = Command::new("go")
-                .args(["env", "-u", "GOPROXY"])
-                .output();
+            let _ = Command::new("go").args(["env", "-u", "GOPROXY"]).output();
         }
 
         let path = Self::resolve_config_path();
@@ -174,7 +173,10 @@ mod tests {
         assert_eq!(updated.trim(), "GOPROXY=https://goproxy.cn,direct");
 
         let existing = "GONOSUMDB=github.com/myorg/*\nGOPROXY=direct\n";
-        let updated2 = update_go_env_file(existing, "https://package-mirror.liara.ir/repository/go/,direct");
+        let updated2 = update_go_env_file(
+            existing,
+            "https://package-mirror.liara.ir/repository/go/,direct",
+        );
         assert!(updated2.contains("GONOSUMDB="));
         assert!(updated2.contains("GOPROXY=https://package-mirror.liara.ir/repository/go/,direct"));
     }

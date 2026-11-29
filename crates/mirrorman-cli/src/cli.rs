@@ -1,11 +1,15 @@
+use clap::{CommandFactory, Parser, Subcommand};
 use mirrorman_core::mirror_manager::{Mirror, MirrorManager};
-use clap::{Parser, Subcommand, CommandFactory};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// Command-line interface for the Parch Mirror Manager.
 #[derive(Parser, Debug)]
-#[command(name = "mirrorman-cli", version, about = "Pacman mirror and repository manager CLI")]
+#[command(
+    name = "mirrorman-cli",
+    version,
+    about = "Pacman mirror and repository manager CLI"
+)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Command,
@@ -269,7 +273,10 @@ pub fn do_save(mgr: &MirrorManager, force: bool) -> Result<(), String> {
 }
 
 fn print_mirror_table(mirrors: &[Mirror]) {
-    println!("{:<3} {:<6} {:>8}  {:<55} Country", "#", "Proto", "Speed", "URL");
+    println!(
+        "{:<3} {:<6} {:>8}  {:<55} Country",
+        "#", "Proto", "Speed", "URL"
+    );
     for (i, m) in mirrors.iter().enumerate() {
         let speed = m
             .speed
@@ -315,7 +322,10 @@ pub fn execute(cli: Cli) -> Result<(), String> {
         }
         Command::Test { workers, json } => {
             let mut mgr = load_cached()?;
-            println!("[+] Testing {} mirrors with {workers} workers...", mgr.mirrors.len());
+            println!(
+                "[+] Testing {} mirrors with {workers} workers...",
+                mgr.mirrors.len()
+            );
             do_test(&mut mgr, workers)?;
             if json {
                 println!(
@@ -459,14 +469,21 @@ pub fn execute(cli: Cli) -> Result<(), String> {
             }
             use std::io::Write;
             let mut diff_cmd = std::process::Command::new("diff")
-                .args(["--color=auto", "-u", "/etc/pacman.d/mirrorlist", "/dev/stdin"])
+                .args([
+                    "--color=auto",
+                    "-u",
+                    "/etc/pacman.d/mirrorlist",
+                    "/dev/stdin",
+                ])
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped())
                 .stderr(std::process::Stdio::piped())
                 .spawn()
                 .map_err(|e| format!("Failed to run diff: {e}"))?;
             if let Some(ref mut stdin) = diff_cmd.stdin {
-                stdin.write_all(proposed.as_bytes()).map_err(|e| e.to_string())?;
+                stdin
+                    .write_all(proposed.as_bytes())
+                    .map_err(|e| e.to_string())?;
             }
             let output = diff_cmd.wait_with_output().map_err(|e| e.to_string())?;
             let stdout = String::from_utf8_lossy(&output.stdout);
@@ -552,7 +569,10 @@ pub fn execute_dev(cmd: DevCommand) -> Result<(), String> {
                 );
             } else {
                 println!("Available mirrors for {}:", kind.display_name());
-                println!("{:<25} {:<8} {:<10} {:<50}", "Name", "Country", "Type", "URL");
+                println!(
+                    "{:<25} {:<8} {:<10} {:<50}",
+                    "Name", "Country", "Type", "URL"
+                );
                 println!("{}", "-".repeat(95));
                 for m in mirrors {
                     let type_str = if m.official { "Official" } else { "Mirror" };
@@ -564,7 +584,11 @@ pub fn execute_dev(cmd: DevCommand) -> Result<(), String> {
             }
             Ok(())
         }
-        DevCommand::Test { ecosystem, workers, json } => {
+        DevCommand::Test {
+            ecosystem,
+            workers,
+            json,
+        } => {
             let kind = mirrorman_core::dev::DevEcosystemKind::parse(&ecosystem)
                 .ok_or_else(|| format!("Unknown ecosystem '{ecosystem}'. Available: pip, npm, cargo, go, gem, composer"))?;
             println!("[*] Benchmarking mirrors for {}...", kind.display_name());
@@ -609,7 +633,10 @@ pub fn execute_dev(cmd: DevCommand) -> Result<(), String> {
             let kind = mirrorman_core::dev::DevEcosystemKind::parse(&ecosystem)
                 .ok_or_else(|| format!("Unknown ecosystem '{ecosystem}'. Available: pip, npm, cargo, go, gem, composer"))?;
             mirrorman_core::dev::reset_ecosystem_mirror(kind)?;
-            println!("[+] Successfully reset {} mirror to official upstream default.", kind.display_name());
+            println!(
+                "[+] Successfully reset {} mirror to official upstream default.",
+                kind.display_name()
+            );
             Ok(())
         }
         DevCommand::Auto { workers, json } => {
@@ -626,12 +653,18 @@ pub fn execute_dev(cmd: DevCommand) -> Result<(), String> {
                         })
                     })
                     .collect();
-                println!("{}", serde_json::to_string_pretty(&serialized).unwrap_or_default());
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serialized).unwrap_or_default()
+                );
             } else {
                 for (kind, res) in results {
                     match res {
                         Ok(mirror) => {
-                            let speed_str = mirror.speed.map(|s| format!("{:.1} ms", s)).unwrap_or_else(|| "-".to_string());
+                            let speed_str = mirror
+                                .speed
+                                .map(|s| format!("{:.1} ms", s))
+                                .unwrap_or_else(|| "-".to_string());
                             println!(
                                 "[+] {}: set to '{}' ({}) [{}]",
                                 kind.display_name(),
@@ -719,13 +752,19 @@ mod tests {
 
     #[test]
     fn test_dev_list_pip_succeeds() {
-        let res = execute_dev(DevCommand::List { ecosystem: "pip".to_string(), json: false });
+        let res = execute_dev(DevCommand::List {
+            ecosystem: "pip".to_string(),
+            json: false,
+        });
         assert!(res.is_ok());
     }
 
     #[test]
     fn test_dev_list_unknown_fails() {
-        let res = execute_dev(DevCommand::List { ecosystem: "unknown_pkg_mgr".to_string(), json: false });
+        let res = execute_dev(DevCommand::List {
+            ecosystem: "unknown_pkg_mgr".to_string(),
+            json: false,
+        });
         assert!(res.is_err());
     }
 }
