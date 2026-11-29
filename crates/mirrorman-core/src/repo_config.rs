@@ -52,12 +52,15 @@ impl RepoConfig {
             Err(_) => return,
         };
 
-        let repo_pattern = regex_lite::Regex::new(r"^\s*(#?)\s*\[([^\]]+)\]")
-            .expect("valid regex");
+        let repo_pattern = regex_lite::Regex::new(r"^\s*(#?)\s*\[([^\]]+)\]").expect("valid regex");
 
         for line in content.lines() {
             if let Some(caps) = repo_pattern.captures(line) {
-                let repo_name = caps.get(2).expect("regex capture group 2").as_str().to_string();
+                let repo_name = caps
+                    .get(2)
+                    .expect("regex capture group 2")
+                    .as_str()
+                    .to_string();
                 if repo_name == "options" {
                     continue;
                 }
@@ -77,9 +80,8 @@ impl RepoConfig {
         enable: bool,
         is_third_party: bool,
     ) -> Result<(), String> {
-
-        let config_text =
-            std::fs::read_to_string(self.pacman_conf).map_err(|e| format!("Failed to read pacman.conf: {e}"))?;
+        let config_text = std::fs::read_to_string(self.pacman_conf)
+            .map_err(|e| format!("Failed to read pacman.conf: {e}"))?;
 
         let section_snippet = if is_third_party {
             get_third_party_section(repo_name)
@@ -87,14 +89,20 @@ impl RepoConfig {
             None
         };
 
-        let modified = toggle_repo_text(&config_text, repo_name, enable, section_snippet.as_deref());
+        let modified =
+            toggle_repo_text(&config_text, repo_name, enable, section_snippet.as_deref());
         crate::helper_client::HelperClient::save_pacman_conf(&modified)?;
 
         self.repositories.insert(repo_name.to_string(), enable);
         Ok(())
     }
 
-    pub fn add_repository(&mut self, repo_name: &str, repo_url: &str, siglevel: &str) -> Result<(), String> {
+    pub fn add_repository(
+        &mut self,
+        repo_name: &str,
+        repo_url: &str,
+        siglevel: &str,
+    ) -> Result<(), String> {
         if repo_name.is_empty() || repo_url.is_empty() {
             return Err("Repository name and URL are required".to_string());
         }
@@ -143,12 +151,19 @@ impl RepoConfig {
     }
 }
 
-fn toggle_repo_text(config_text: &str, repo_name: &str, enable: bool, section_snippet: Option<&str>) -> String {
+fn toggle_repo_text(
+    config_text: &str,
+    repo_name: &str,
+    enable: bool,
+    section_snippet: Option<&str>,
+) -> String {
     let mut new_lines = Vec::new();
     let mut found_section = false;
     let mut in_section = false;
     let section_header = format!("[{repo_name}]");
-    let snippet_lines: Vec<&str> = section_snippet.map(|s| s.lines().collect()).unwrap_or_default();
+    let snippet_lines: Vec<&str> = section_snippet
+        .map(|s| s.lines().collect())
+        .unwrap_or_default();
 
     for line in config_text.lines() {
         let stripped = line.trim();
@@ -161,7 +176,10 @@ fn toggle_repo_text(config_text: &str, repo_name: &str, enable: bool, section_sn
                 // Add replacement lines from snippet (skip the header line)
                 if snippet_lines.len() > 1 {
                     for sl in &snippet_lines[1..] {
-                        if sl.starts_with("Include =") || sl.starts_with("Server =") || sl.starts_with("SigLevel =") {
+                        if sl.starts_with("Include =")
+                            || sl.starts_with("Server =")
+                            || sl.starts_with("SigLevel =")
+                        {
                             new_lines.push(sl.to_string());
                         }
                     }
@@ -183,7 +201,10 @@ fn toggle_repo_text(config_text: &str, repo_name: &str, enable: bool, section_sn
                 new_lines.push(line.to_string());
                 continue;
             }
-            if header_uncommented.starts_with("Include =") || header_uncommented.starts_with("Server =") || header_uncommented.starts_with("SigLevel =") {
+            if header_uncommented.starts_with("Include =")
+                || header_uncommented.starts_with("Server =")
+                || header_uncommented.starts_with("SigLevel =")
+            {
                 if !enable {
                     if !line.starts_with('#') {
                         new_lines.push(format!("#{line}"));

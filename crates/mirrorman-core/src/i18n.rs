@@ -3,35 +3,6 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::RwLock;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_translation_works() {
-        // Only test if .mo file exists on this system
-        let mo = std::path::Path::new("/usr/share/locale/fa/LC_MESSAGES/mirrorman.mo");
-        if !mo.exists() {
-            eprintln!("SKIP: .mo file not found");
-            return;
-        }
-
-        let old_lang = std::env::var("LANG").ok();
-        let old_language = std::env::var("LANGUAGE").ok();
-        std::env::set_var("LANG", "fa_IR");
-        std::env::remove_var("LANGUAGE");
-
-        init();
-
-        let translated = gettext("About");
-        eprintln!("DEBUG: gettext('About') = '{translated}'");
-        assert_ne!(translated, "About", "Translation failed - string not translated");
-
-        if let Some(v) = old_lang { std::env::set_var("LANG", v); } else { std::env::remove_var("LANG"); }
-        if let Some(v) = old_language { std::env::set_var("LANGUAGE", v); }
-    }
-}
-
 static CACHE: once_cell::sync::Lazy<RwLock<HashMap<&'static str, &'static str>>> =
     once_cell::sync::Lazy::new(|| RwLock::new(HashMap::new()));
 
@@ -82,8 +53,16 @@ fn detect_locale_dir() -> String {
     }
 
     for dir in &candidates {
-        if dir.join("fa").join("LC_MESSAGES").join("mirrorman.mo").exists()
-            || dir.join("en").join("LC_MESSAGES").join("mirrorman.mo").exists()
+        if dir
+            .join("fa")
+            .join("LC_MESSAGES")
+            .join("mirrorman.mo")
+            .exists()
+            || dir
+                .join("en")
+                .join("LC_MESSAGES")
+                .join("mirrorman.mo")
+                .exists()
         {
             return dir.to_string_lossy().to_string();
         }
@@ -106,5 +85,45 @@ pub fn tr(s: &'static str) -> &'static str {
 
 #[macro_export]
 macro_rules! tr {
-    ($s:expr) => { $crate::i18n::tr($s) };
+    ($s:expr) => {
+        $crate::i18n::tr($s)
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_translation_works() {
+        // Only test if .mo file exists on this system
+        let mo = std::path::Path::new("/usr/share/locale/fa/LC_MESSAGES/mirrorman.mo");
+        if !mo.exists() {
+            eprintln!("SKIP: .mo file not found");
+            return;
+        }
+
+        let old_lang = std::env::var("LANG").ok();
+        let old_language = std::env::var("LANGUAGE").ok();
+        std::env::set_var("LANG", "fa_IR");
+        std::env::remove_var("LANGUAGE");
+
+        init();
+
+        let translated = gettext("About");
+        eprintln!("DEBUG: gettext('About') = '{translated}'");
+        assert_ne!(
+            translated, "About",
+            "Translation failed - string not translated"
+        );
+
+        if let Some(v) = old_lang {
+            std::env::set_var("LANG", v);
+        } else {
+            std::env::remove_var("LANG");
+        }
+        if let Some(v) = old_language {
+            std::env::set_var("LANGUAGE", v);
+        }
+    }
 }
