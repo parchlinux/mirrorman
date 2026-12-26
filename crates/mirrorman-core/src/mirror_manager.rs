@@ -23,12 +23,16 @@ pub struct Mirror {
 type SpeedTestResults = Arc<Mutex<Vec<(usize, Option<f64>)>>>;
 
 pub fn country_flag(code: &str) -> String {
-    if code.len() != 2 { return String::new(); }
+    if code.len() != 2 {
+        return String::new();
+    }
     let code = code.to_uppercase();
     let bytes = code.as_bytes();
     let a = bytes[0] as u32;
     let b = bytes[1] as u32;
-    if !(65..=90).contains(&a) || !(65..=90).contains(&b) { return String::new(); }
+    if !(65..=90).contains(&a) || !(65..=90).contains(&b) {
+        return String::new();
+    }
     let ra = char::from_u32(0x1F1E6 + (a - 65)).unwrap_or(' ');
     let rb = char::from_u32(0x1F1E6 + (b - 65)).unwrap_or(' ');
     format!("{}{}", ra, rb)
@@ -559,7 +563,11 @@ impl MirrorManager {
 
             cp_b.partial_cmp(&cp_a)
                 .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| std_a.partial_cmp(&std_b).unwrap_or(std::cmp::Ordering::Equal))
+                .then_with(|| {
+                    std_a
+                        .partial_cmp(&std_b)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
         });
     }
 
@@ -578,7 +586,9 @@ impl MirrorManager {
                 (Some(_), None) => std::cmp::Ordering::Less,
                 (None, Some(_)) => std::cmp::Ordering::Greater,
                 (None, None) => match (a.duration_avg, b.duration_avg) {
-                    (Some(da), Some(db)) => da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal),
+                    (Some(da), Some(db)) => {
+                        da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
+                    }
                     (Some(_), None) => std::cmp::Ordering::Less,
                     (None, Some(_)) => std::cmp::Ordering::Greater,
                     (None, None) => std::cmp::Ordering::Equal,
@@ -614,17 +624,17 @@ impl MirrorManager {
     }
 
     pub fn sort_by_country(&mut self) {
-        self.mirrors
-            .sort_by(|a, b| a.country.cmp(&b.country));
+        self.mirrors.sort_by(|a, b| a.country.cmp(&b.country));
     }
 
     pub fn sort_by_age(&mut self) {
-        self.mirrors.sort_by(|a, b| match (&a.last_sync, &b.last_sync) {
-            (Some(a), Some(b)) => b.cmp(a),
-            (Some(_), None) => std::cmp::Ordering::Less,
-            (None, Some(_)) => std::cmp::Ordering::Greater,
-            (None, None) => std::cmp::Ordering::Equal,
-        });
+        self.mirrors
+            .sort_by(|a, b| match (&a.last_sync, &b.last_sync) {
+                (Some(a), Some(b)) => b.cmp(a),
+                (Some(_), None) => std::cmp::Ordering::Less,
+                (None, Some(_)) => std::cmp::Ordering::Greater,
+                (None, None) => std::cmp::Ordering::Equal,
+            });
     }
 
     pub fn read_current_mirrorlist() -> String {
@@ -772,23 +782,21 @@ mod tests {
     #[test]
     fn test_generate_mirrorlist_content() {
         let mut mgr = MirrorManager::new();
-        mgr.mirrors = vec![
-            Mirror {
-                url: "https://arch.mirror.org/".to_string(),
-                country: "Germany".to_string(),
-                country_code: "DE".to_string(),
-                protocol: "https".to_string(),
-                speed: Some(10.0),
-                last_sync: None,
-                enabled: true,
-                ipv4: true,
-                ipv6: false,
-                completion_pct: Some(1.0),
-                score: Some(1.0),
-                duration_avg: None,
-                duration_stddev: None,
-            },
-        ];
+        mgr.mirrors = vec![Mirror {
+            url: "https://arch.mirror.org/".to_string(),
+            country: "Germany".to_string(),
+            country_code: "DE".to_string(),
+            protocol: "https".to_string(),
+            speed: Some(10.0),
+            last_sync: None,
+            enabled: true,
+            ipv4: true,
+            ipv6: false,
+            completion_pct: Some(1.0),
+            score: Some(1.0),
+            duration_avg: None,
+            duration_stddev: None,
+        }];
 
         let content = mgr.generate_mirrorlist_content();
         assert!(content.contains("Server = https://arch.mirror.org/$repo/os/$arch"));
@@ -832,7 +840,8 @@ mod tests {
 
     #[test]
     fn test_status_cache_roundtrip() {
-        let tmp = std::env::temp_dir().join(format!("mirrorman-status-test-{}", std::process::id()));
+        let tmp =
+            std::env::temp_dir().join(format!("mirrorman-status-test-{}", std::process::id()));
         std::env::set_var("MIRRORMAN_STATUS_CACHE", &tmp);
 
         let cache = StatusCache {

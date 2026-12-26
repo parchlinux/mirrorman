@@ -38,9 +38,8 @@ pub fn open_terminal_with_command(command: &str) {
     };
 
     let escaped = command.replace('\'', "'\"'\"'");
-    let full_cmd = format!(
-        "{terminal_cmd} bash -c '{escaped}; echo; echo Press ENTER to close...; read'"
-    );
+    let full_cmd =
+        format!("{terminal_cmd} bash -c '{escaped}; echo; echo Press ENTER to close...; read'");
 
     if let Err(e) = Command::new("sh").arg("-c").arg(&full_cmd).spawn() {
         eprintln!("Error opening terminal: {e}");

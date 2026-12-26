@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use super::{is_command_in_path, EcosystemDetector};
 use crate::dev::models::{DevEcosystemKind, DevMirror};
 
+#[derive(Default)]
 pub struct NpmDetector;
 
 impl NpmDetector {
@@ -143,7 +144,8 @@ mod tests {
         assert_eq!(updated.trim(), "registry=https://registry.npmmirror.com/");
 
         let existing = "save-exact=true\nregistry=https://old.ir/\n";
-        let updated2 = update_npm_registry(existing, "https://package-mirror.liara.ir/repository/npm/");
+        let updated2 =
+            update_npm_registry(existing, "https://package-mirror.liara.ir/repository/npm/");
         assert!(updated2.contains("save-exact=true"));
         assert!(updated2.contains("registry=https://package-mirror.liara.ir/repository/npm/"));
         assert!(!updated2.contains("old.ir"));

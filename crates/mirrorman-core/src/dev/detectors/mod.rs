@@ -1,12 +1,12 @@
-pub mod pip;
-pub mod npm;
 pub mod cargo;
-pub mod go;
-pub mod gem;
 pub mod composer;
+pub mod gem;
+pub mod go;
+pub mod npm;
+pub mod pip;
 
-use std::path::PathBuf;
 use super::models::{DevEcosystemKind, DevMirror, EcosystemStatus};
+use std::path::PathBuf;
 
 pub trait EcosystemDetector: Send + Sync {
     fn kind(&self) -> DevEcosystemKind;
@@ -23,7 +23,9 @@ pub trait EcosystemDetector: Send + Sync {
         } else {
             None
         };
-        let config_path = self.get_config_path().map(|p| p.to_string_lossy().to_string());
+        let config_path = self
+            .get_config_path()
+            .map(|p| p.to_string_lossy().to_string());
 
         let active_mirror_name = if let Some(ref curr) = current_mirror {
             candidate_mirrors

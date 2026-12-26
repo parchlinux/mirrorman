@@ -5,7 +5,7 @@ use std::process::Command;
 use mirrorman_core::helper_guard::{
     validate_pacman_args, validate_run_command, BLACKARCH_STRAP_SCRIPT,
 };
-use zbus::{connection::Builder, fdo, interface, Connection, MessageHeader, zvariant};
+use zbus::{connection::Builder, fdo, interface, zvariant, Connection, MessageHeader};
 
 struct Helper;
 
@@ -24,7 +24,11 @@ fn run_output(cmd: &str, args: &[String]) -> fdo::Result<(bool, String, String)>
 /// Ask polkit whether the caller may perform `action`. The caller's process id
 /// is resolved from the D-Bus message header, so spoofing the sender name is
 /// not enough to bypass this check.
-async fn authorize(conn: &Connection, header: &MessageHeader<'_>, action: &str) -> fdo::Result<bool> {
+async fn authorize(
+    conn: &Connection,
+    header: &MessageHeader<'_>,
+    action: &str,
+) -> fdo::Result<bool> {
     let Some(sender) = header.sender() else {
         return Err(fdo::Error::AccessDenied("no sender".to_string()));
     };
@@ -149,7 +153,11 @@ impl Helper {
         let path = match command.as_str() {
             "cp" => "/usr/bin/cp",
             "pacman-key" => "/usr/bin/pacman-key",
-            _ => return Err(fdo::Error::AccessDenied("command not whitelisted".to_string())),
+            _ => {
+                return Err(fdo::Error::AccessDenied(
+                    "command not whitelisted".to_string(),
+                ))
+            }
         };
         run_output(path, &args)
     }
@@ -160,7 +168,10 @@ impl Helper {
         #[zbus(header)] header: MessageHeader<'_>,
     ) -> fdo::Result<(bool, String, String)> {
         require_auth(conn, &header, "com.parchlinux.mirrorman.third-party").await?;
-        run_output("/usr/bin/bash", &["-c".to_string(), BLACKARCH_STRAP_SCRIPT.to_string()])
+        run_output(
+            "/usr/bin/bash",
+            &["-c".to_string(), BLACKARCH_STRAP_SCRIPT.to_string()],
+        )
     }
 }
 

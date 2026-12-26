@@ -39,7 +39,10 @@ pub fn test_ecosystem_mirrors(kind: DevEcosystemKind, workers: usize) -> Vec<Dev
     candidate_mirrors
 }
 
-pub fn set_ecosystem_mirror(kind: DevEcosystemKind, mirror_name_or_url: &str) -> Result<DevMirror, String> {
+pub fn set_ecosystem_mirror(
+    kind: DevEcosystemKind,
+    mirror_name_or_url: &str,
+) -> Result<DevMirror, String> {
     let detector = get_detector(kind);
     let candidate_mirrors = mirrors::get_mirrors_for_ecosystem(kind);
 

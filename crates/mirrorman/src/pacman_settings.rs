@@ -1,5 +1,5 @@
-use mirrorman_core::tr;
 use adw::prelude::*;
+use mirrorman_core::tr;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -34,23 +34,44 @@ impl PacmanConfig {
                 in_options = true;
                 continue;
             }
-            if in_options && stripped.starts_with('[') && !stripped.eq_ignore_ascii_case("[options]") {
+            if in_options
+                && stripped.starts_with('[')
+                && !stripped.eq_ignore_ascii_case("[options]")
+            {
                 in_options = false;
                 continue;
             }
-            if !in_options { continue; }
-            if stripped.starts_with('#') || stripped.is_empty() { continue; }
+            if !in_options {
+                continue;
+            }
+            if stripped.starts_with('#') || stripped.is_empty() {
+                continue;
+            }
 
             if let Some((key, val)) = stripped.split_once('=') {
                 let key = key.trim();
                 let val = val.trim();
                 match key {
-                    "IgnorePkg" => cfg.ignore_pkg = val.split_whitespace().map(|s| s.to_string()).collect(),
-                    "HoldPkg" => cfg.hold_pkg = val.split_whitespace().map(|s| s.to_string()).collect(),
-                    "NoUpgrade" => cfg.no_upgrade = val.split_whitespace().map(|s| s.to_string()).collect(),
-                    "NoExtract" => cfg.no_extract = val.split_whitespace().map(|s| s.to_string()).collect(),
-                    "SyncFirst" => cfg.sync_first = val.split_whitespace().map(|s| s.to_string()).collect(),
-                    "ParallelDownloads" => { if let Ok(n) = val.parse() { cfg.parallel_downloads = n; } }
+                    "IgnorePkg" => {
+                        cfg.ignore_pkg = val.split_whitespace().map(|s| s.to_string()).collect()
+                    }
+                    "HoldPkg" => {
+                        cfg.hold_pkg = val.split_whitespace().map(|s| s.to_string()).collect()
+                    }
+                    "NoUpgrade" => {
+                        cfg.no_upgrade = val.split_whitespace().map(|s| s.to_string()).collect()
+                    }
+                    "NoExtract" => {
+                        cfg.no_extract = val.split_whitespace().map(|s| s.to_string()).collect()
+                    }
+                    "SyncFirst" => {
+                        cfg.sync_first = val.split_whitespace().map(|s| s.to_string()).collect()
+                    }
+                    "ParallelDownloads" => {
+                        if let Ok(n) = val.parse() {
+                            cfg.parallel_downloads = n;
+                        }
+                    }
                     "CleanMethod" => cfg.clean_method = val.to_string(),
                     "Architecture" => cfg.architecture = val.to_string(),
                     _ => {}
@@ -200,7 +221,11 @@ pub fn show_settings_sheet(bottom_sheet: &adw::BottomSheet) {
     cleanmethod_row.set_subtitle(tr!("Cache cleaning method"));
     let cleanmethod_store = gtk4::StringList::new(&[tr!("KeepInstalled"), tr!("KeepCurrent")]);
     cleanmethod_row.set_model(Some(&cleanmethod_store));
-    cleanmethod_row.set_selected(if cfg.clean_method == "KeepCurrent" { 1 } else { 0 });
+    cleanmethod_row.set_selected(if cfg.clean_method == "KeepCurrent" {
+        1
+    } else {
+        0
+    });
     group.add(&cleanmethod_row);
 
     let arch_row = adw::ComboRow::new();
@@ -217,12 +242,16 @@ pub fn show_settings_sheet(bottom_sheet: &adw::BottomSheet) {
 
     let auto_group = adw::PreferencesGroup::new();
     auto_group.set_title(tr!("Auto Refresh Timer"));
-    auto_group.set_description(Some(tr!("Automatically update mirrorlist on a systemd timer schedule")));
+    auto_group.set_description(Some(tr!(
+        "Automatically update mirrorlist on a systemd timer schedule"
+    )));
     box_.append(&auto_group);
 
     let auto_row = adw::ActionRow::new();
     auto_row.set_title(tr!("Enable Auto Refresh"));
-    auto_row.set_subtitle(tr!("Run systemd background timer unit (mirrorman-refresh.timer)"));
+    auto_row.set_subtitle(tr!(
+        "Run systemd background timer unit (mirrorman-refresh.timer)"
+    ));
     let auto_switch = gtk4::Switch::new();
     auto_switch.set_valign(gtk4::Align::Center);
     let timer_active = std::process::Command::new("systemctl")
@@ -251,15 +280,39 @@ pub fn show_settings_sheet(bottom_sheet: &adw::BottomSheet) {
         }
 
         let mut cfg = cfg_clone.lock().unwrap_or_else(|e| e.into_inner());
-        cfg.ignore_pkg = ignore_entry.text().split_whitespace().map(|s| s.to_string()).collect();
-        cfg.hold_pkg = hold_entry.text().split_whitespace().map(|s| s.to_string()).collect();
-        cfg.no_upgrade = noupgrade_entry.text().split_whitespace().map(|s| s.to_string()).collect();
-        cfg.no_extract = noextract_entry.text().split_whitespace().map(|s| s.to_string()).collect();
-        cfg.sync_first = syncfirst_entry.text().split_whitespace().map(|s| s.to_string()).collect();
+        cfg.ignore_pkg = ignore_entry
+            .text()
+            .split_whitespace()
+            .map(|s| s.to_string())
+            .collect();
+        cfg.hold_pkg = hold_entry
+            .text()
+            .split_whitespace()
+            .map(|s| s.to_string())
+            .collect();
+        cfg.no_upgrade = noupgrade_entry
+            .text()
+            .split_whitespace()
+            .map(|s| s.to_string())
+            .collect();
+        cfg.no_extract = noextract_entry
+            .text()
+            .split_whitespace()
+            .map(|s| s.to_string())
+            .collect();
+        cfg.sync_first = syncfirst_entry
+            .text()
+            .split_whitespace()
+            .map(|s| s.to_string())
+            .collect();
         cfg.check_space = checkspace_switch.is_active();
         cfg.ilovecandy = candy_switch.is_active();
         cfg.parallel_downloads = parallel_spin.value() as i32;
-        cfg.clean_method = if cleanmethod_row.selected() == 1 { "KeepCurrent".to_string() } else { "KeepInstalled".to_string() };
+        cfg.clean_method = if cleanmethod_row.selected() == 1 {
+            "KeepCurrent".to_string()
+        } else {
+            "KeepInstalled".to_string()
+        };
         cfg.architecture = match arch_row.selected() {
             1 => "x86_64".to_string(),
             2 => "x86_64_v3".to_string(),
@@ -288,16 +341,74 @@ fn save_pacman_config(cfg: &PacmanConfig) -> Result<(), String> {
     let mut added = std::collections::HashSet::new();
 
     let updates: Vec<(&str, Option<String>)> = vec![
-        ("IgnorePkg", if cfg.ignore_pkg.is_empty() { None } else { Some(format!("IgnorePkg = {}\n", cfg.ignore_pkg.join(" "))) }),
-        ("HoldPkg", if cfg.hold_pkg.is_empty() { None } else { Some(format!("HoldPkg = {}\n", cfg.hold_pkg.join(" "))) }),
-        ("NoUpgrade", if cfg.no_upgrade.is_empty() { None } else { Some(format!("NoUpgrade = {}\n", cfg.no_upgrade.join(" "))) }),
-        ("NoExtract", if cfg.no_extract.is_empty() { None } else { Some(format!("NoExtract = {}\n", cfg.no_extract.join(" "))) }),
-        ("SyncFirst", if cfg.sync_first.is_empty() { None } else { Some(format!("SyncFirst = {}\n", cfg.sync_first.join(" "))) }),
-        ("CheckSpace", if cfg.check_space { Some("CheckSpace\n".to_string()) } else { None }),
-        ("ILoveCandy", if cfg.ilovecandy { Some("ILoveCandy\n".to_string()) } else { None }),
-        ("ParallelDownloads", Some(format!("ParallelDownloads = {}\n", cfg.parallel_downloads))),
-        ("CleanMethod", Some(format!("CleanMethod = {}\n", cfg.clean_method))),
-        ("Architecture", Some(format!("Architecture = {}\n", cfg.architecture))),
+        (
+            "IgnorePkg",
+            if cfg.ignore_pkg.is_empty() {
+                None
+            } else {
+                Some(format!("IgnorePkg = {}\n", cfg.ignore_pkg.join(" ")))
+            },
+        ),
+        (
+            "HoldPkg",
+            if cfg.hold_pkg.is_empty() {
+                None
+            } else {
+                Some(format!("HoldPkg = {}\n", cfg.hold_pkg.join(" ")))
+            },
+        ),
+        (
+            "NoUpgrade",
+            if cfg.no_upgrade.is_empty() {
+                None
+            } else {
+                Some(format!("NoUpgrade = {}\n", cfg.no_upgrade.join(" ")))
+            },
+        ),
+        (
+            "NoExtract",
+            if cfg.no_extract.is_empty() {
+                None
+            } else {
+                Some(format!("NoExtract = {}\n", cfg.no_extract.join(" ")))
+            },
+        ),
+        (
+            "SyncFirst",
+            if cfg.sync_first.is_empty() {
+                None
+            } else {
+                Some(format!("SyncFirst = {}\n", cfg.sync_first.join(" ")))
+            },
+        ),
+        (
+            "CheckSpace",
+            if cfg.check_space {
+                Some("CheckSpace\n".to_string())
+            } else {
+                None
+            },
+        ),
+        (
+            "ILoveCandy",
+            if cfg.ilovecandy {
+                Some("ILoveCandy\n".to_string())
+            } else {
+                None
+            },
+        ),
+        (
+            "ParallelDownloads",
+            Some(format!("ParallelDownloads = {}\n", cfg.parallel_downloads)),
+        ),
+        (
+            "CleanMethod",
+            Some(format!("CleanMethod = {}\n", cfg.clean_method)),
+        ),
+        (
+            "Architecture",
+            Some(format!("Architecture = {}\n", cfg.architecture)),
+        ),
     ];
 
     for line in content.lines() {
@@ -362,7 +473,9 @@ fn save_pacman_config(cfg: &PacmanConfig) -> Result<(), String> {
 
 fn line_key(line: &str) -> String {
     let s = line.trim();
-    if s.starts_with('#') { return String::new(); }
+    if s.starts_with('#') {
+        return String::new();
+    }
     s.split('=').next().unwrap_or("").trim().to_string()
 }
 
@@ -380,23 +493,44 @@ mod tests {
                 in_options = true;
                 continue;
             }
-            if in_options && stripped.starts_with('[') && !stripped.eq_ignore_ascii_case("[options]") {
+            if in_options
+                && stripped.starts_with('[')
+                && !stripped.eq_ignore_ascii_case("[options]")
+            {
                 in_options = false;
                 continue;
             }
-            if !in_options { continue; }
-            if stripped.starts_with('#') || stripped.is_empty() { continue; }
+            if !in_options {
+                continue;
+            }
+            if stripped.starts_with('#') || stripped.is_empty() {
+                continue;
+            }
 
             if let Some((key, val)) = stripped.split_once('=') {
                 let key = key.trim();
                 let val = val.trim();
                 match key {
-                    "IgnorePkg" => cfg.ignore_pkg = val.split_whitespace().map(|s| s.to_string()).collect(),
-                    "HoldPkg" => cfg.hold_pkg = val.split_whitespace().map(|s| s.to_string()).collect(),
-                    "NoUpgrade" => cfg.no_upgrade = val.split_whitespace().map(|s| s.to_string()).collect(),
-                    "NoExtract" => cfg.no_extract = val.split_whitespace().map(|s| s.to_string()).collect(),
-                    "SyncFirst" => cfg.sync_first = val.split_whitespace().map(|s| s.to_string()).collect(),
-                    "ParallelDownloads" => { if let Ok(n) = val.parse() { cfg.parallel_downloads = n; } }
+                    "IgnorePkg" => {
+                        cfg.ignore_pkg = val.split_whitespace().map(|s| s.to_string()).collect()
+                    }
+                    "HoldPkg" => {
+                        cfg.hold_pkg = val.split_whitespace().map(|s| s.to_string()).collect()
+                    }
+                    "NoUpgrade" => {
+                        cfg.no_upgrade = val.split_whitespace().map(|s| s.to_string()).collect()
+                    }
+                    "NoExtract" => {
+                        cfg.no_extract = val.split_whitespace().map(|s| s.to_string()).collect()
+                    }
+                    "SyncFirst" => {
+                        cfg.sync_first = val.split_whitespace().map(|s| s.to_string()).collect()
+                    }
+                    "ParallelDownloads" => {
+                        if let Ok(n) = val.parse() {
+                            cfg.parallel_downloads = n;
+                        }
+                    }
                     "CleanMethod" => cfg.clean_method = val.to_string(),
                     "Architecture" => cfg.architecture = val.to_string(),
                     _ => {}
@@ -483,7 +617,8 @@ mod tests {
 
     #[test]
     fn parse_no_upgrade_no_extract() {
-        let content = "[options]\nNoUpgrade = etc/pacman.d/mirrorlist\nNoExtract = usr/share/doc/*\n";
+        let content =
+            "[options]\nNoUpgrade = etc/pacman.d/mirrorlist\nNoExtract = usr/share/doc/*\n";
         let cfg = parse_config(content);
         assert_eq!(cfg.no_upgrade, vec!["etc/pacman.d/mirrorlist"]);
         assert_eq!(cfg.no_extract, vec!["usr/share/doc/*"]);

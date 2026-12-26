@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use super::{is_command_in_path, EcosystemDetector};
 use crate::dev::models::{DevEcosystemKind, DevMirror};
 
+#[derive(Default)]
 pub struct PipDetector;
 
 impl PipDetector {
@@ -75,7 +76,8 @@ impl EcosystemDetector for PipDetector {
         if updated.trim().is_empty() {
             let _ = std::fs::remove_file(&path);
         } else {
-            std::fs::write(&path, updated).map_err(|e| format!("Failed to write pip config: {e}"))?;
+            std::fs::write(&path, updated)
+                .map_err(|e| format!("Failed to write pip config: {e}"))?;
         }
         Ok(())
     }
@@ -235,7 +237,8 @@ mod tests {
 
     #[test]
     fn test_update_pip_config_preserves_other_sections() {
-        let initial = "[install]\ntimeout = 60\n\n[global]\nindex-url = https://old.mirror/simple\n";
+        let initial =
+            "[install]\ntimeout = 60\n\n[global]\nindex-url = https://old.mirror/simple\n";
         let updated = update_pip_config(initial, "https://new.mirror/simple", None);
         assert!(updated.contains("[install]"));
         assert!(updated.contains("timeout = 60"));

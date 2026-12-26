@@ -23,7 +23,9 @@ pub fn load_curated_mirrors() -> HashMap<String, Vec<DevMirror>> {
     let custom_path = user_custom_mirrors_path();
     if custom_path.exists() {
         if let Ok(content) = std::fs::read_to_string(&custom_path) {
-            if let Ok(custom_map) = serde_json::from_str::<HashMap<String, Vec<DevMirror>>>(&content) {
+            if let Ok(custom_map) =
+                serde_json::from_str::<HashMap<String, Vec<DevMirror>>>(&content)
+            {
                 for (eco, custom_mirrors) in custom_map {
                     let entry = map.entry(eco).or_default();
                     for cm in custom_mirrors {

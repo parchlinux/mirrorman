@@ -45,23 +45,21 @@ fn test_cli_auto_optimize_flow() {
 #[test]
 fn test_cli_mirrorlist_content_generation() {
     let mut mgr = MirrorManager::new();
-    mgr.mirrors = vec![
-        mirrorman_core::mirror_manager::Mirror {
-            url: "https://mirror.arch.org/".to_string(),
-            country: "Worldwide".to_string(),
-            country_code: "WW".to_string(),
-            protocol: "https".to_string(),
-            speed: Some(15.0),
-            last_sync: None,
-            enabled: true,
-            ipv4: true,
-            ipv6: true,
-            completion_pct: Some(1.0),
-            score: Some(1.0),
-            duration_avg: None,
-            duration_stddev: None,
-        },
-    ];
+    mgr.mirrors = vec![mirrorman_core::mirror_manager::Mirror {
+        url: "https://mirror.arch.org/".to_string(),
+        country: "Worldwide".to_string(),
+        country_code: "WW".to_string(),
+        protocol: "https".to_string(),
+        speed: Some(15.0),
+        last_sync: None,
+        enabled: true,
+        ipv4: true,
+        ipv6: true,
+        completion_pct: Some(1.0),
+        score: Some(1.0),
+        duration_avg: None,
+        duration_stddev: None,
+    }];
 
     let content = mgr.generate_mirrorlist_content();
     assert!(content.contains("https://mirror.arch.org/$repo/os/$arch"));

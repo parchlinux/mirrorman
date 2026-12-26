@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use super::{is_command_in_path, EcosystemDetector};
 use crate::dev::models::{DevEcosystemKind, DevMirror};
 
+#[derive(Default)]
 pub struct CargoDetector;
 
 impl CargoDetector {
@@ -75,7 +76,8 @@ impl EcosystemDetector for CargoDetector {
         if updated.trim().is_empty() {
             let _ = std::fs::remove_file(&path);
         } else {
-            std::fs::write(&path, updated).map_err(|e| format!("Failed to write cargo config: {e}"))?;
+            std::fs::write(&path, updated)
+                .map_err(|e| format!("Failed to write cargo config: {e}"))?;
         }
         Ok(())
     }
@@ -87,7 +89,10 @@ pub fn parse_cargo_mirror(content: &str) -> Option<String> {
     let crates_io = source.get("crates-io")?.as_table()?;
     let replace_with = crates_io.get("replace-with")?.as_str()?;
     let replaced_source = source.get(replace_with)?.as_table()?;
-    replaced_source.get("registry")?.as_str().map(|s| s.to_string())
+    replaced_source
+        .get("registry")?
+        .as_str()
+        .map(|s| s.to_string())
 }
 
 pub fn update_cargo_mirror(content: &str, new_registry: &str) -> Result<String, String> {
@@ -161,18 +166,23 @@ mod tests {
 
     #[test]
     fn test_cargo_update_and_parse() {
-        let updated = update_cargo_mirror("", "sparse+https://mirrors.ustc.edu.cn/crates.io-index/").unwrap();
+        let updated =
+            update_cargo_mirror("", "sparse+https://mirrors.ustc.edu.cn/crates.io-index/").unwrap();
         assert!(updated.contains("[source.crates-io]"));
         assert!(updated.contains("replace-with = \"mirrorman\""));
         assert!(updated.contains("sparse+https://mirrors.ustc.edu.cn/crates.io-index/"));
 
         let parsed = parse_cargo_mirror(&updated);
-        assert_eq!(parsed, Some("sparse+https://mirrors.ustc.edu.cn/crates.io-index/".to_string()));
+        assert_eq!(
+            parsed,
+            Some("sparse+https://mirrors.ustc.edu.cn/crates.io-index/".to_string())
+        );
     }
 
     #[test]
     fn test_cargo_reset() {
-        let initial = update_cargo_mirror("", "sparse+https://mirrors.ustc.edu.cn/crates.io-index/").unwrap();
+        let initial =
+            update_cargo_mirror("", "sparse+https://mirrors.ustc.edu.cn/crates.io-index/").unwrap();
         let reset = reset_cargo_mirror(&initial).unwrap();
         assert_eq!(parse_cargo_mirror(&reset), None);
     }

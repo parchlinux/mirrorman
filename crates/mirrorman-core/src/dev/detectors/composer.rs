@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use super::{is_command_in_path, EcosystemDetector};
 use crate::dev::models::{DevEcosystemKind, DevMirror};
 
+#[derive(Default)]
 pub struct ComposerDetector;
 
 impl ComposerDetector {
@@ -131,7 +132,9 @@ mod tests {
 
     #[test]
     fn test_composer_update_and_reset() {
-        let updated = update_composer_mirror("", "https://package-mirror.liara.ir/repository/composer/").unwrap();
+        let updated =
+            update_composer_mirror("", "https://package-mirror.liara.ir/repository/composer/")
+                .unwrap();
         assert_eq!(
             parse_composer_mirror(&updated),
             Some("https://package-mirror.liara.ir/repository/composer/".to_string())

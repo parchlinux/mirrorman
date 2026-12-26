@@ -1,6 +1,4 @@
-use crate::helper_guard::{
-    validate_pacman_args, validate_run_command, BLACKARCH_STRAP_SCRIPT,
-};
+use crate::helper_guard::{validate_pacman_args, validate_run_command, BLACKARCH_STRAP_SCRIPT};
 use zbus::blocking::Connection;
 
 pub struct HelperClient;
@@ -93,7 +91,9 @@ impl HelperClient {
             .map_err(|e| format!("Failed to create temp file: {e}"))?;
         tmp.write_all(content.as_bytes())
             .map_err(|e| format!("Failed to write mirrorlist: {e}"))?;
-        let temp_path = tmp.path().to_str()
+        let temp_path = tmp
+            .path()
+            .to_str()
             .ok_or("Temp path contains invalid UTF-8")?;
         let status = std::process::Command::new("pkexec")
             .args(["cp", temp_path, "/etc/pacman.d/mirrorlist"])
@@ -112,7 +112,9 @@ impl HelperClient {
             .map_err(|e| format!("Failed to create temp file: {e}"))?;
         tmp.write_all(content.as_bytes())
             .map_err(|e| format!("Failed to write config: {e}"))?;
-        let temp_path = tmp.path().to_str()
+        let temp_path = tmp
+            .path()
+            .to_str()
             .ok_or("Temp path contains invalid UTF-8")?;
         let status = std::process::Command::new("pkexec")
             .args(["cp", temp_path, "/etc/pacman.conf"])
@@ -141,7 +143,10 @@ impl HelperClient {
         command: &str,
         args: &[&str],
     ) -> Result<(bool, String, String), String> {
-        validate_run_command(command, &args.iter().map(|s| s.to_string()).collect::<Vec<_>>())?;
+        validate_run_command(
+            command,
+            &args.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+        )?;
         let path = match command {
             "cp" => "cp",
             "pacman-key" => "pacman-key",
