@@ -1,43 +1,98 @@
-<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0c1420"/>
-      <stop offset="1" stop-color="#122b3a"/>
+    <!-- Deep Parch midnight squircle -->
+    <linearGradient id="bgGrad" x1="18" y1="6" x2="110" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14293d"/>
+      <stop offset="55%" stop-color="#0c1927"/>
+      <stop offset="100%" stop-color="#071019"/>
     </linearGradient>
-    <linearGradient id="mirror" x1="24" y1="104" x2="104" y2="20" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#00FF80"/>
-      <stop offset="0.35" stop-color="#00FF95"/>
-      <stop offset="0.62" stop-color="#00EAFF"/>
-      <stop offset="0.82" stop-color="#00A9FF"/>
-      <stop offset="1" stop-color="#0080FF"/>
+
+    <!-- Soft ambient light behind the Parch mark -->
+    <radialGradient id="markGlow" cx="64" cy="60" r="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00EAFF" stop-opacity="0.24"/>
+      <stop offset="55%" stop-color="#00A9FF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0080FF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Smooth radial ground glow under the emblem -->
+    <radialGradient id="floorGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00FF80" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#00EAFF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#00FF80" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Clean orbital sync arcs -->
+    <linearGradient id="arcTop" x1="20" y1="36" x2="108" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00A9FF" stop-opacity="0"/>
+      <stop offset="40%" stop-color="#00EAFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#00FF95" stop-opacity="0.9"/>
     </linearGradient>
-    <linearGradient id="glassSheen" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.5"/>
-      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.08"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    <linearGradient id="arcBot" x1="108" y1="90" x2="20" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00FF80" stop-opacity="0"/>
+      <stop offset="40%" stop-color="#00EAFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0080FF" stop-opacity="0.9"/>
     </linearGradient>
-    <linearGradient id="chevronGrad" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0" stop-color="#00EAFF"/>
-      <stop offset="1" stop-color="#ffffff"/>
+
+    <!-- Subtle top-edge specular rim -->
+    <linearGradient id="rimGrad" x1="64" y1="6" x2="64" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9BEFFF" stop-opacity="0.36"/>
+      <stop offset="35%" stop-color="#00EAFF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.30"/>
     </linearGradient>
+
+    <!-- Diagonal glass sheen -->
+    <linearGradient id="glassSheen" x1="16" y1="8" x2="96" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.15"/>
+      <stop offset="42%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="43%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <clipPath id="squircleClip">
+      <rect x="6" y="6" width="116" height="116" rx="28"/>
+    </clipPath>
+
+    <filter id="markShadow" x="-18%" y="-12%" width="136%" height="136%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#020810" flood-opacity="0.65"/>
+    </filter>
   </defs>
 
-  <!-- squircle background -->
-  <rect x="3" y="3" width="122" height="122" rx="42" fill="url(#bg)"/>
-  <rect x="3" y="3" width="122" height="122" rx="42" fill="none" stroke="#00EAFF" stroke-opacity="0.15" stroke-width="1"/>
+  <!-- Outer drop shadow -->
+  <rect x="6" y="9" width="116" height="115" rx="28" fill="#000000" fill-opacity="0.28"/>
 
-  <!-- speed / network pulse rings -->
-  <circle cx="27" cy="101" r="50" fill="none" stroke="#00EAFF" stroke-opacity="0.10" stroke-width="2"/>
-  <circle cx="27" cy="101" r="37" fill="none" stroke="#00EAFF" stroke-opacity="0.16" stroke-width="2"/>
+  <!-- Main squircle -->
+  <g clip-path="url(#squircleClip)">
+    <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bgGrad)"/>
 
-  <!-- angled mirror glass pane -->
-  <g transform="rotate(-16 64 64)">
-    <rect x="26" y="24" width="76" height="80" rx="16" fill="url(#mirror)"/>
-    <rect x="26" y="24" width="76" height="80" rx="16" fill="url(#glassSheen)"/>
-    <path d="M34 100 L56 26 L66 26 L44 100 Z" fill="#ffffff" fill-opacity="0.16"/>
+    <!-- Ambient teal-cyan glow -->
+    <circle cx="64" cy="61" r="52" fill="url(#markGlow)"/>
+
+    <!-- Soft radial floor glow -->
+    <ellipse cx="64" cy="105" rx="34" ry="12" fill="url(#floorGlow)"/>
+
+    <!-- Subtle inner glass ring -->
+    <circle cx="64" cy="63" r="46" stroke="#00EAFF" stroke-opacity="0.10" stroke-width="1"/>
+
+    <!-- Clean orbital mirror-sync arcs -->
+    <path d="M29 35 A 45 45 0 0 1 106 49" stroke="url(#arcTop)" stroke-width="2.75" stroke-linecap="round" fill="none"/>
+    <circle cx="106" cy="49" r="3.2" fill="#00FF95"/>
+
+    <path d="M99 91 A 45 45 0 0 1 22 77" stroke="url(#arcBot)" stroke-width="2.75" stroke-linecap="round" fill="none"/>
+    <circle cx="22" cy="77" r="3.2" fill="#00A9FF"/>
+
+    <!-- Official Parch logo mark, optically centered and heroically scaled -->
+    <g filter="url(#markShadow)" transform="translate(18.5, 16.5) scale(0.21)">
+      <path d="M339.114 272.077L264.782 281.663L135.977 356.028C146.62 370.571 159.146 383.685 173.412 394.871C190.119 406.777 210.413 415.457 234.533 416.361C303.015 418.961 341.206 366.341 342.947 307.425C343.306 295.26 341.845 283.547 339.114 272.077Z" fill="#00FF80"/>
+      <path d="M149.582 281.663C137.077 295.251 124.522 311.397 118.174 327.001C123.319 337.175 129.281 346.879 135.976 356.028L264.782 281.663H149.582Z" fill="#0080FF"/>
+      <path d="M286.931 167.793L184.657 248.541C184.657 248.541 167.168 262.554 149.583 281.663H264.782L265.582 281.201L327.679 239.13C317.145 215.571 302.325 192.348 286.931 167.793Z" fill="#00EAFF"/>
+      <path d="M128.938 112.079C108.479 144.053 96.5584 181.73 95.0785 220.985C94.1701 246.191 97.6097 270.937 104.85 294.174L184.657 248.541L273.141 178.681L185.68 137.06L128.938 112.079Z" fill="#00A9FF"/>
+      <path d="M286.247 21.5678C238.459 22.3028 192.396 41.9963 157.102 77.0381C152.585 81.5225 148.303 86.2253 144.236 91.1046L185.68 137.06L273.14 178.681L286.931 167.793C281.433 159.023 275.877 150.101 270.396 140.908C246.374 100.615 259.218 36.3958 304.612 22.2311C301.688 21.9741 298.758 21.7888 295.825 21.6749C292.626 21.5543 289.432 21.5188 286.247 21.5678Z" fill="#00FF95"/>
+    </g>
+
+    <!-- Diagonal glass sheen -->
+    <rect x="6" y="6" width="116" height="116" fill="url(#glassSheen)"/>
   </g>
 
-  <!-- reflected chevron (Parch/Arch mark) -->
-  <path d="M44 80 L64 44 L84 80" stroke="#0c1420" stroke-opacity="0.35" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path d="M44 80 L64 44 L84 80" stroke="url(#chevronGrad)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- Crisp inner specular rim -->
+  <rect x="6.75" y="6.75" width="114.5" height="114.5" rx="27.25" stroke="url(#rimGrad)" stroke-width="1.5"/>
 </svg>

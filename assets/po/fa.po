@@ -8,8 +8,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: mirrorman 0.4\n"
-"Report-Msgid-Bugs-To: https://github.com/parchlinux/mirrorman\n"
-"POT-Creation-Date: 2026-07-10 00:00+0000\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 20:16+0330\n"
 "PO-Revision-Date: 2026-07-10 00:00+0000\n"
 "Last-Translator: Parch GNU/Linux Team <team@parchlinux.com>\n"
 "Language-Team: Persian <https://github.com/parchlinux/mirrorman>\n"
@@ -19,571 +19,1336 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/main.rs
-msgid "About"
-msgstr "درباره"
+#: crates/mirrorman-dev/src/main.rs:31 crates/mirrorman-dev/src/main.rs:84
+#: crates/mirrorman-dev/src/main.rs:620 crates/mirrorman/src/dev_view.rs:38
+#: crates/mirrorman/src/dev_view.rs:266 crates/mirrorman/src/main.rs:510
+#, fuzzy
+msgid "Developer Mirrors"
+msgstr "به‌روزرسانی آینه‌ها"
 
-#: src/main.rs
-msgid "Add"
-msgstr "افزودن"
+#: crates/mirrorman-dev/src/main.rs:85
+msgid "Language Package Manager Mirrors"
+msgstr ""
 
-#: src/main.rs
-msgid "Added 3 Iranian mirrors."
-msgstr "۳ آینه ایرانی اضافه شد."
+#: crates/mirrorman-dev/src/main.rs:92 crates/mirrorman-dev/src/main.rs:95
+msgid "Benchmark All Installed Tools"
+msgstr ""
 
-#: src/main.rs
-msgid "Added repository:"
-msgstr "مخزن اضافه شد:"
+#: crates/mirrorman-dev/src/main.rs:102 crates/mirrorman-dev/src/main.rs:104
+msgid "Main Menu"
+msgstr ""
 
-#: src/main.rs
-msgid "Add Iranian mirrors"
-msgstr "افزودن آینه‌های ایرانی"
+#: crates/mirrorman-dev/src/main.rs:106
+msgid "About Developer Mirrors"
+msgstr ""
 
-#: src/main.rs
-msgid "Add Repository"
-msgstr "افزودن مخزن"
-
-#: src/main.rs
-msgid "Age"
-msgstr "قدمت"
-
-#: src/main.rs
-msgid "ArchLinuxCN"
-msgstr "ArchLinuxCN"
-
-#: src/main.rs
-msgid "Availability"
-msgstr "دسترسی"
-
-#: src/main.rs
-msgid "Backup"
-msgstr "پشتیبان‌گیری"
-
-#: src/main.rs
-msgid "Backup Failed"
-msgstr "پشتیبان‌گیری ناموفق"
-
-#: src/main.rs
-msgid "Backup mirrorlist with timestamp"
-msgstr "پشتیبان‌گیری از فهرست آینه با زمان‌مهر"
-
-#: src/main.rs
-msgid "Backing Up"
-msgstr "در حال پشتیبان‌گیری"
-
-#: src/main.rs
-msgid "BlackArch"
-msgstr "BlackArch"
-
-#: src/main.rs
-msgid "Cache Clean Failed"
-msgstr "پاک‌سازی حافظه نهان ناموفق"
-
-#: src/main.rs
-msgid "Cancel"
-msgstr "انصراف"
-
-#: src/main.rs
-msgid "Chaotic-AUR"
-msgstr "Chaotic-AUR"
-
-#: src/main.rs
-msgid "Checking availability..."
-msgstr "در حال بررسی دسترسی..."
-
-#: src/main.rs
-msgid "Check mirror availability via HEAD request"
-msgstr "بررسی دسترسی آینه با درخواست HEAD"
-
-#: src/main.rs
-msgid "Clean"
-msgstr "پاک‌سازی"
-
-#: src/main.rs
-msgid "Cleaning Cache"
-msgstr "در حال پاک‌سازی حافظه نهان"
-
-#: src/main.rs
-msgid "Clean package cache"
-msgstr "پاک‌سازی حافظه نهان بسته‌ها"
-
-#: src/main.rs
-msgid "Configure mirror selection criteria"
-msgstr "پیکربندی معیارهای انتخاب آینه"
-
-#: src/main.rs
-msgid "Configure your filters and click 'Fetch' to load available mirrors"
-msgstr "صافی‌های خود را تنظیم کرده و روی «دریافت» کلیک کنید تا آینه‌های موجود بارگذاری شوند"
-
-#: src/main.rs
-msgid "Copied!"
-msgstr "رونوشت گرفته شد"
-
-#: src/main.rs
-msgid "Copy mirror configuration to clipboard"
-msgstr "رونوشت تنظیمات آینه در بریده‌دان"
-
-#: src/main.rs
-msgid "Copyright 2026 Parch GNU/Linux Team"
-msgstr "حق نشر ۲۰۲۶ تیم پارچ گنو/لینوکس"
-
-#: src/main.rs
-msgid "Country"
-msgstr "کشور"
-
-#: src/main.rs
-msgid "Creating timestamped backup of mirrorlist..."
-msgstr "در حال ایجاد پشتیبان زمان‌مهر از فهرست آینه..."
-
-#: src/main.rs
-msgid "Disable"
-msgstr "غیرفعال"
-
-#: src/main.rs
-msgid "Disabled"
-msgstr "غیرفعال"
-
-#: src/main.rs
-msgid "Enable"
-msgstr "فعال"
-
-#: src/main.rs
-msgid "Enabled"
-msgstr "فعال"
-
-#: src/main.rs
-msgid "Enable or disable additional repositories"
-msgstr "فعال یا غیرفعال کردن مخازن اضافی"
-
-#: src/main.rs
-msgid "Enable or disable repositories"
-msgstr "فعال یا غیرفعال کردن مخازن"
-
-#: src/main.rs
-msgid "Enter a repository name and server URL"
-msgstr "نام مخزن و آدرس سرور را وارد کنید"
-
-#: src/main.rs
-msgid "Error"
-msgstr "خطا"
-
-#: src/main.rs
-msgid "Fetch"
-msgstr "دریافت"
-
-#: src/main.rs
-msgid "Fetch Failed"
-msgstr "دریافت ناموفق"
-
-#: src/main.rs
-msgid "Fetching mirrors..."
-msgstr "در حال دریافت آینه‌ها..."
-
-#: src/main.rs
-msgid "IPv4"
-msgstr "IPv4"
-
-#: src/main.rs
-msgid "IPv6"
-msgstr "IPv6"
-
-#: src/main.rs
-msgid "IP Version"
-msgstr "نسخه IP"
-
-#: src/main.rs
-msgid "Iran Blackout"
-msgstr "قطع اینترنت ایران"
-
-#: src/main.rs
-msgid "Iran Blackout Added"
-msgstr "آینه‌های قطع اینترنت ایران اضافه شد"
-
-#: src/main.rs
-msgid "Mirror Filters"
-msgstr "صافی‌های آینه"
-
-#: src/main.rs
-msgid "Mirror configuration copied to clipboard"
-msgstr "تنظیمات آینه در بریده‌دان رونوشت گرفته شد"
-
-#: src/main.rs
-msgid "Mirrorlist backup created successfully"
-msgstr "پشتیبان فهرست آینه با موفقیت ایجاد شد"
-
-#: src/main.rs
-msgid "Mirrorlist saved and repositories synced successfully"
-msgstr "فهرست آینه ذخیره و مخازن با موفقیت همگام‌سازی شدند"
-
-#: src/main.rs
-msgid "No IP Versions"
-msgstr "بدون نسخه IP"
-
-#: src/main.rs
-msgid "No Mirrors Loaded"
-msgstr "هیچ آینه‌ای بارگذاری نشده"
-
-#: src/main.rs
-msgid "No mirrors configured yet"
-msgstr "هنوز آینه‌ای پیکربندی نشده"
-
-#: src/main.rs
-msgid "No Protocols"
-msgstr "بدون پروتکل"
-
-#: src/main.rs
-msgid "Not tested"
-msgstr "آزمایش نشده"
-
-#: src/main.rs
-msgid "Nothing to Share"
-msgstr "چیزی برای اشتراک‌گذاری وجود ندارد"
-
-#: src/main.rs
-msgid "OK"
-msgstr "تأیید"
-
-#: src/main.rs
-msgid "Package cache cleaned successfully"
-msgstr "حافظه نهان بسته‌ها با موفقیت پاک‌سازی شد"
-
-#: src/main.rs
-msgid "Pacman Settings"
-msgstr "تنظیمات Pacman"
-
-#: src/main.rs
+#: crates/mirrorman-dev/src/main.rs:622 crates/mirrorman/src/dialogs.rs:475
 msgid "Parch GNU/Linux Team"
 msgstr "تیم پارچ گنو/لینوکس"
 
-#: src/main.rs
-msgid "Parch Repository Manager"
-msgstr "مدیر مخازن پارچ"
-
-#: src/main.rs
-msgid "Protocol"
-msgstr "پروتکل"
-
-#: src/main.rs
-msgid "Ranking Error"
-msgstr "خطا در رتبه‌بندی"
-
-#: src/main.rs
-msgid "Refresh Mirrors"
-msgstr "به‌روزرسانی آینه‌ها"
-
-#: src/main.rs
-msgid "Removing old package files from cache..."
-msgstr "در حال حذف پرونده‌های قدیمی بسته از حافظه نهان..."
-
-#: src/main.rs
-msgid "Repositories"
-msgstr "مخازن"
-
-#: src/main.rs
-msgid "Repository Added"
-msgstr "مخزن اضافه شد"
-
-#: src/main.rs
-msgid "Repository name (e.g. myrepo)"
-msgstr "نام مخزن (مثلاً myrepo)"
-
-#: src/main.rs
-msgid "Save mirrorlist and sync repositories"
-msgstr "ذخیره فهرست آینه و همگام‌سازی مخازن"
-
-#: src/main.rs
-msgid "Saving mirrorlist and refreshing package databases..."
-msgstr "در حال ذخیره فهرست آینه و به‌روزرسانی پایگاه داده بسته‌ها..."
-
-#: src/main.rs
-msgid "Select at least one IP version"
-msgstr "حداقل یک نسخه IP را انتخاب کنید"
-
-#: src/main.rs
-msgid "Select at least one protocol"
-msgstr "حداقل یک پروتکل را انتخاب کنید"
-
-#: src/main.rs
-msgid "Server URL (e.g. https://mirror.example.com/archlinux/$repo/os/$arch)"
-msgstr "آدرس سرور (مثلاً https://mirror.example.com/archlinux/$repo/os/$arch)"
-
-#: src/main.rs
-msgid "Share"
-msgstr "اشتراک‌گذاری"
-
-#: src/main.rs
-msgid "Show only synchronized mirrors"
-msgstr "فقط آینه‌های همگام‌سازی‌شده را نشان بده"
-
-#: src/main.rs
-msgid "SigLevel"
-msgstr "SigLevel"
-
-#: src/main.rs
-msgid "Sort by:"
-msgstr "مرتب‌سازی بر اساس:"
-
-#: src/main.rs
-msgid "Speed"
-msgstr "سرعت"
-
-#: src/main.rs
-msgid "Success"
-msgstr "موفقیت"
-
-#: src/main.rs
-msgid "Sync"
-msgstr "همگام‌سازی"
-
-#: src/main.rs
-msgid "Sync Failed"
-msgstr "همگام‌سازی ناموفق"
-
-#: src/main.rs
-msgid "Syncing Repositories"
-msgstr "در حال همگام‌سازی مخازن"
-
-#: src/main.rs
-msgid "Sync repositories to use it"
-msgstr "برای استفاده از آن مخازن را همگام‌سازی کنید"
-
-#: src/main.rs
-msgid "Testing mirrors..."
-msgstr "در حال آزمایش آینه‌ها..."
-
-#: src/main.rs
-msgid "Test & Rank"
-msgstr "آزمایش و رتبه‌بندی"
-
-#: src/main.rs
-msgid "Third-Party Repositories"
-msgstr "مخازن شخص ثالث"
-
-#: src/main.rs
-msgid "This will update all system packages. Continue?"
-msgstr "این کار همه بسته‌های سامانه را به‌روزرسانی می‌کند. ادامه می‌دهید؟"
-
-#: src/main.rs
-msgid "Total mirrors:"
-msgstr "مجموع آینه‌ها:"
-
-#: src/main.rs
-msgid "Unknown"
-msgstr "ناشناخته"
-
-#: src/main.rs
-msgid "Update"
-msgstr "به‌روزرسانی"
-
-#: src/main.rs
-msgid "Update all system packages"
-msgstr "به‌روزرسانی همه بسته‌های سامانه"
-
-#: src/main.rs
-msgid "Update System?"
-msgstr "به‌روزرسانی سامانه؟"
-
-#: src/main.rs
-msgid "Up-to-date only"
-msgstr "فقط به‌روزها"
-
-#: src/main.rs
-msgid ""
-"<p>Version 0.4 (2026)</p>\n"
-"<ul>\n"
-"<li>SigLevel dropdown in Add Repository dialog</li>\n"
-"<li>Mirrorlist backup with timestamp button</li>\n"
-"<li>Share/copy mirror configuration to clipboard</li>\n"
-"<li>BlackArch strap.sh SHA1 verification</li>\n"
-"<li>ArchLinuxCN keyring auto-install</li>\n"
-"<li>SigLevel support in custom and third-party repos</li>\n"
-"<li>Fixed dead Iranian mirrors removal</li>\n"
-"<li>Fixed third-party repo detection and toggle</li>\n"
-"<li>Fixed multilib Include lines on re-enable</li>\n"
-"<li>Updated Persian translations</li>\n"
-"</ul>"
+#: crates/mirrorman-dev/src/main.rs:624
+msgid "Developer package manager mirror manager for Parch Linux"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Architecture"
-msgstr "معماری"
+#: crates/mirrorman/src/dev_view.rs:41
+msgid "Test All"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "auto"
-msgstr "خودکار"
+#: crates/mirrorman/src/dev_view.rs:42
+msgid "Benchmark all installed package managers"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Cache cleaning method"
-msgstr "روش پاک‌سازی حافظه نهان"
+#: crates/mirrorman/src/dev_view.rs:45
+msgid "Auto-Select"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Check for sufficient disk space before installing"
-msgstr "بررسی فضای کافی دیسک قبل از نصب"
+#: crates/mirrorman/src/dev_view.rs:48
+msgid "Benchmark all installed tools and apply the fastest mirror for each"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "CheckSpace"
-msgstr "بررسی فضا"
+#: crates/mirrorman/src/dev_view.rs:53
+msgid "Rescan Tools"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "CleanMethod"
-msgstr "روش پاک‌سازی"
+#: crates/mirrorman/src/dev_view.rs:54
+msgid "Reset All to Official"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Display a candy cane progress bar"
-msgstr "نمایش نوار پیشرفت آب‌نباتی"
+#: crates/mirrorman/src/dev_view.rs:57 crates/mirrorman/src/dev_view.rs:61
+#: crates/mirrorman/src/main.rs:318 crates/mirrorman/src/main.rs:322
+msgid "More Actions"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "HoldPkg"
-msgstr "نگهداری بسته"
+#: crates/mirrorman/src/dev_view.rs:116
+#, fuzzy
+msgid "Testing..."
+msgstr "در حال آزمایش آینه‌ها..."
 
-#: src/pacman_settings.rs
-msgid "IgnorePkg"
-msgstr "نادیده‌گرفتن بسته"
+#: crates/mirrorman/src/dev_view.rs:148
+msgid "Developer mirror benchmark complete"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "ILoveCandy"
-msgstr "نوار آب‌نباتی"
+#: crates/mirrorman/src/dev_view.rs:173
+msgid "Auto-selecting..."
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "KeepCurrent"
-msgstr "نگهداری فعلی"
+#: crates/mirrorman/src/dev_view.rs:218
+msgid "Rescanned installed developer tools"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "KeepInstalled"
+#: crates/mirrorman/src/dev_view.rs:229
+msgid "Reset All Developer Mirrors?"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:231
+msgid ""
+"This restores all installed package managers to their official upstream "
+"registries."
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:234 crates/mirrorman/src/dev_view.rs:446
+#: crates/mirrorman/src/dialogs.rs:55 crates/mirrorman/src/dialogs.rs:318
+#: crates/mirrorman/src/main.rs:997 crates/mirrorman/src/main.rs:1221
+#: crates/mirrorman/src/mirrorlist_editor.rs:165
+#: crates/mirrorman/src/pacman_settings.rs:410
+#: crates/mirrorman/src/repos_view.rs:299
+msgid "Cancel"
+msgstr "انصراف"
+
+#: crates/mirrorman/src/dev_view.rs:235
+msgid "Reset All"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:258
+msgid "Restored official upstream mirrors"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:289
+msgid "No Developer Tools Detected"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:291
+msgid ""
+"Install pip, npm, cargo, go, gem, or composer to manage their mirrors here."
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:299
+#, fuzzy
+msgid "Installed"
 msgstr "نگهداری نصب‌شده"
 
-#: src/pacman_settings.rs
-msgid "NoExtract"
-msgstr "بدون استخراج"
+#: crates/mirrorman/src/dev_view.rs:307 crates/mirrorman/src/dev_view.rs:503
+msgid "Official default"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "NoUpgrade"
-msgstr "بدون به‌روزرسانی"
+#: crates/mirrorman/src/dev_view.rs:344
+#, fuzzy
+msgid "Not Installed"
+msgstr "آزمایش نشده"
 
-#: src/pacman_settings.rs
-msgid "Number of parallel downloads (1-100)"
-msgstr "تعداد دانلودهای همزمان (۱-۱۰۰)"
+#: crates/mirrorman/src/dev_view.rs:372
+msgid "Add Custom"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Package Management"
-msgstr "مدیریت بسته"
+#: crates/mirrorman/src/dev_view.rs:375 crates/mirrorman/src/main.rs:293
+msgid "Test"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Pacman Options"
-msgstr "گزینه‌های Pacman"
-
-#: src/pacman_settings.rs
-msgid "ParallelDownloads"
-msgstr "دانلود همزمان"
-
-#: src/pacman_settings.rs
-msgid "Save"
-msgstr "ذخیره"
-
-#: src/pacman_settings.rs
-msgid "Settings saved successfully."
-msgstr "تنظیمات با موفقیت ذخیره شد."
-
-#: src/pacman_settings.rs
-msgid "Space-separated files to protect from upgrade"
-msgstr "پرونده‌های جدا شده با فاصله برای محافظت از به‌روزرسانی"
-
-#: src/pacman_settings.rs
-msgid "Space-separated files to skip during extraction"
-msgstr "پرونده‌های جدا شده با فاصله برای رد شدن در هنگام استخراج"
-
-#: src/pacman_settings.rs
-msgid "Space-separated packages to hold during upgrades"
-msgstr "بسته‌های جدا شده با فاصله برای نگهداری در به‌روزرسانی"
-
-#: src/pacman_settings.rs
-msgid "Space-separated packages to ignore during upgrades"
-msgstr "بسته‌های جدا شده با فاصله برای نادیده گرفتن در به‌روزرسانی"
-
-#: src/pacman_settings.rs
-msgid "Space-separated packages to sync first"
-msgstr "بسته‌های جدا شده با فاصله برای همگام‌سازی اولیه"
-
-#: src/pacman_settings.rs
-msgid "SyncFirst"
-msgstr "همگام‌سازی اولیه"
-
-#: src/pacman_settings.rs
-msgid "System architecture"
-msgstr "معماری سامانه"
-
-#: src/pacman_settings.rs
-msgid "x86_64"
-msgstr "x86_64"
-
-#: src/pacman_settings.rs
-msgid "x86_64_v3"
-msgstr "x86_64_v3"
-
-#: src/main.rs
-msgid "Toggle Sidebar"
-msgstr "تغییر وضعیت نوار کناری"
-
-#: src/main.rs
-msgid "Best Setup"
-msgstr "بهترین پیکربندی"
-
-#: src/main.rs
-msgid "Auto-select top optimal mirrors across countries"
-msgstr "انتخاب خودکار بهترین آینه‌ها از کشورهای مختلف"
-
-#: src/main.rs
-msgid "Health"
-msgstr "سلامت"
-
-#: src/main.rs
-msgid "Mirrorlist Templates"
+#: crates/mirrorman/src/dev_view.rs:419
+#, fuzzy
+msgid "Mirror test complete"
 msgstr "قالب‌های فهرست آینه"
 
-#: src/main.rs
-msgid "Transaction History"
-msgstr "تاریخچه تراکنش‌ها"
+#: crates/mirrorman/src/dev_view.rs:435 crates/mirrorman/src/main.rs:305
+#: crates/mirrorman/src/main.rs:986
+msgid "Add Custom Mirror"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Auto Refresh Timer"
-msgstr "زمان‌بندی بروزرسانی خودکار"
+#: crates/mirrorman/src/dev_view.rs:440
+#, fuzzy
+msgid "Mirror name (e.g. Company Proxy)"
+msgstr "نام مخزن (مثلاً myrepo)"
 
-#: src/pacman_settings.rs
-msgid "Automatically update mirrorlist on a systemd timer schedule"
-msgstr "بروزرسانی خودکار فهرست آینه‌ها در جدول زمانی systemd"
+#: crates/mirrorman/src/dev_view.rs:442
+msgid "https://mirror.example.com/"
+msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Enable Auto Refresh"
-msgstr "فعال‌سازی بروزرسانی خودکار"
+#: crates/mirrorman/src/dev_view.rs:447 crates/mirrorman/src/main.rs:134
+#: crates/mirrorman/src/main.rs:998 crates/mirrorman/src/repos_view.rs:300
+msgid "Add"
+msgstr "افزودن"
 
-#: src/pacman_settings.rs
-msgid "Run systemd background timer unit (mirrorman-refresh.timer)"
-msgstr "اجرای تایمر پس‌زمینه systemd"
+#: crates/mirrorman/src/dev_view.rs:464 crates/mirrorman/src/main.rs:1017
+#, fuzzy
+msgid "Custom mirror added"
+msgstr "هیچ آینه‌ای بارگذاری نشده"
 
-#: src/templates.rs
-msgid "Save Profile"
-msgstr "ذخیره پروفایل"
+#: crates/mirrorman/src/dev_view.rs:467 crates/mirrorman/src/main.rs:1019
+msgid "Invalid Mirror"
+msgstr ""
 
-#: src/templates.rs
-msgid "Profile Name"
-msgstr "نام پروفایل"
+#: crates/mirrorman/src/dev_view.rs:497
+msgid "Configuration"
+msgstr ""
 
-#: src/templates.rs
-msgid "Load Profile"
-msgstr "بارگذاری پروفایل"
+#: crates/mirrorman/src/dev_view.rs:502
+#, fuzzy
+msgid "Current Mirror"
+msgstr "به‌روزرسانی آینه‌ها"
 
-#: src/templates.rs
-msgid "Delete Profile"
-msgstr "حذف پروفایل"
+#: crates/mirrorman/src/dev_view.rs:509 crates/mirrorman/src/dev_view.rs:510
+#, fuzzy
+msgid "Copy Mirror URL"
+msgstr "هیچ آینه‌ای بارگذاری نشده"
 
-#: src/main.rs
+#: crates/mirrorman/src/dev_view.rs:516
+#, fuzzy
+msgid "Mirror URL copied"
+msgstr "هیچ آینه‌ای بارگذاری نشده"
+
+#: crates/mirrorman/src/dev_view.rs:524
+msgid "Config File"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:530 crates/mirrorman/src/dev_view.rs:531
+msgid "Copy File Path"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:537
+msgid "Config path copied"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:544
+msgid "Restore Official Upstream"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:545
+msgid "Revert to the default registry"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:547
+msgid "Restore"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:560
+msgid "Restored official mirror"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:562
+#, fuzzy
+msgid "Reset Failed"
+msgstr "دریافت ناموفق"
+
+#: crates/mirrorman/src/dev_view.rs:571
+#, fuzzy
+msgid "Mirrors"
+msgstr "صافی‌های آینه"
+
+#: crates/mirrorman/src/dev_view.rs:575
+#, fuzzy
+msgid "Filter mirrors..."
+msgstr "در حال دریافت آینه‌ها..."
+
+#: crates/mirrorman/src/dev_view.rs:636 crates/mirrorman/src/dev_view.rs:637
+#, fuzzy
+msgid "Remove Custom Mirror"
+msgstr "به‌روزرسانی آینه‌ها"
+
+#: crates/mirrorman/src/dev_view.rs:647
+#, fuzzy
+msgid "Remove Failed"
+msgstr "دریافت ناموفق"
+
+#: crates/mirrorman/src/dev_view.rs:652
+msgid "Custom mirror removed"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:658
+msgid "Active"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:663
+msgid "Use"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:678
+#, fuzzy
+msgid "Switch Failed"
+msgstr "دریافت ناموفق"
+
+#: crates/mirrorman/src/dev_view.rs:687
+#, fuzzy
+msgid "No matching mirrors"
+msgstr "در حال دریافت آینه‌ها..."
+
+#: crates/mirrorman/src/dev_view.rs:688
+msgid "Try a different search query"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:24 crates/mirrorman/src/dialogs.rs:45
 msgid "Mirrorlist Diff Preview"
 msgstr "پیش‌نمایش تغییرات فهرست آینه"
 
-#: src/mirror_manager.rs
-msgid "Score"
-msgstr "امتیاز"
+#: crates/mirrorman/src/dialogs.rs:51
+msgid "Apply & Save"
+msgstr ""
 
-#: src/mirror_manager.rs
+#: crates/mirrorman/src/dialogs.rs:69
+msgid "Current Mirrorlist (/etc/pacman.d/mirrorlist)"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:77
+msgid "Proposed Mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:162
+msgid "Mirrorlist Templates"
+msgstr "قالب‌های فهرست آینه"
+
+#: crates/mirrorman/src/dialogs.rs:171 crates/mirrorman/src/dialogs.rs:314
+msgid "Save Profile"
+msgstr "ذخیره پروفایل"
+
+#: crates/mirrorman/src/dialogs.rs:187
+#, fuzzy
+msgid "Saved Profiles"
+msgstr "ذخیره پروفایل"
+
+#: crates/mirrorman/src/dialogs.rs:213
+#, fuzzy
+msgid "No Saved Profiles"
+msgstr "ذخیره پروفایل"
+
+#: crates/mirrorman/src/dialogs.rs:215
+msgid "Save your active mirrorlist configuration to reuse it later."
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:228
+#, fuzzy
+msgid "mirrors"
+msgstr "مجموع آینه‌ها:"
+
+#: crates/mirrorman/src/dialogs.rs:231
+msgid "Load"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:266
+#, fuzzy
+msgid "Loaded profile:"
+msgstr "بارگذاری پروفایل"
+
+#: crates/mirrorman/src/dialogs.rs:276
+msgid "Delete Profile"
+msgstr "حذف پروفایل"
+
+#: crates/mirrorman/src/dialogs.rs:277
+#, fuzzy
+msgid "Delete"
+msgstr "حذف پروفایل"
+
+#: crates/mirrorman/src/dialogs.rs:289
+#, fuzzy
+msgid "Deleted profile:"
+msgstr "حذف پروفایل"
+
+#: crates/mirrorman/src/dialogs.rs:292
+#, fuzzy
+msgid "Delete Failed"
+msgstr "حذف پروفایل"
+
+#: crates/mirrorman/src/dialogs.rs:312
+msgid "Profile Name (e.g. Fast European Mirrors)"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:315
+msgid "Enter a name for this profile:"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:319
+#: crates/mirrorman/src/mirrorlist_editor.rs:43
+#: crates/mirrorman/src/pacman_settings.rs:406
+msgid "Save"
+msgstr "ذخیره"
+
+#: crates/mirrorman/src/dialogs.rs:337
+#, fuzzy
+msgid "Profile saved"
+msgstr "نام پروفایل"
+
+#: crates/mirrorman/src/dialogs.rs:340
+#: crates/mirrorman/src/mirrorlist_editor.rs:212
+#, fuzzy
+msgid "Save Failed"
+msgstr "همگام‌سازی ناموفق"
+
+#: crates/mirrorman/src/dialogs.rs:355
+msgid "Transaction History"
+msgstr "تاریخچه تراکنش‌ها"
+
+#: crates/mirrorman/src/dialogs.rs:365
+msgid "Search packages..."
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:384
+msgid "Unable to Read Pacman Log"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:393
+#, fuzzy
+msgid "No Transactions Found"
+msgstr "تاریخچه تراکنش‌ها"
+
+#: crates/mirrorman/src/dialogs.rs:394
+msgid ""
+"No package install, upgrade, or removal entries exist in /var/log/pacman.log "
+"yet."
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:402
+msgid "No Matching Transactions"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:403
+msgid "Try a different package name or action filter."
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:405 crates/mirrorman/src/mirror_view.rs:166
+#, fuzzy
+msgid "Clear Search"
+msgstr "در حال پاک‌سازی حافظه نهان"
+
+#: crates/mirrorman/src/dialogs.rs:472
+msgid "Parch Repository Manager"
+msgstr "مدیر مخازن پارچ"
+
+#: crates/mirrorman/src/dialogs.rs:478
+msgid "Copyright 2026 Parch GNU/Linux Team"
+msgstr "حق نشر ۲۰۲۶ تیم پارچ گنو/لینوکس"
+
+#: crates/mirrorman/src/dialogs.rs:481
+msgid ""
+"<p>Version 0.7.0</p><ul><li>Redesigned adaptive 3-view workspace (Mirrors, "
+"Repositories, Maintenance)</li><li>Fixed mirror sort order resetting after "
+"Test &amp; Rank (#3)</li><li>Replaced select-then-button mirror toggling "
+"with inline row switches</li><li>Added live mirror summary strip and "
+"semantic light/dark-safe latency pills</li><li>Added HTTP status validation "
+"for speed tests and separate availability latency</li><li>Refactored UI to "
+"typed async-channel events and modular Rust architecture</li><li>Hardened "
+"privileged helper backup, polkit actions, and auth-denial handling</"
+"li><li>Improved accessibility, empty states, diff highlighting, and i18n "
+"coverage</li></ul>"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:20
+msgid "Select Countries"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:25
+msgid "Done"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:52
+msgid "Mirror Filters"
+msgstr "صافی‌های آینه"
+
+#: crates/mirrorman/src/filters.rs:53
+msgid "Worldwide · HTTP/HTTPS · IPv4 · Synced"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:58 crates/mirrorman/src/main.rs:351
+msgid "Country"
+msgstr "کشور"
+
+#: crates/mirrorman/src/filters.rs:59 crates/mirrorman/src/filters.rs:139
+#: crates/mirrorman/src/filters.rs:164 crates/mirrorman/src/filters.rs:172
+#: crates/mirrorman/src/filters.rs:179 crates/mirrorman/src/filters.rs:203
+#: crates/mirrorman/src/filters.rs:206 crates/mirrorman/src/filters.rs:209
+msgid "Worldwide"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:71
+msgid "Protocol"
+msgstr "پروتکل"
+
+#: crates/mirrorman/src/filters.rs:83
+msgid "IP Version"
+msgstr "نسخه IP"
+
+#: crates/mirrorman/src/filters.rs:94
+msgid "Up-to-date only"
+msgstr "فقط به‌روزها"
+
+#: crates/mirrorman/src/filters.rs:95
+msgid "Show only mirrors synced within the last 24 hours"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:68 crates/mirrorman/src/mirror_view.rs:54
+#, fuzzy
+msgid "No Mirrors Found"
+msgstr "هیچ آینه‌ای بارگذاری نشده"
+
+#: crates/mirrorman/src/main.rs:70
+msgid ""
+"Try allowing more protocols, countries, or turning off 'Up-to-date only'."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:76 crates/mirrorman/src/main.rs:246
+#: crates/mirrorman/src/main.rs:392 crates/mirrorman/src/main.rs:506
+#, fuzzy
+msgid "Find Mirrors"
+msgstr "در حال دریافت آینه‌ها..."
+
+#: crates/mirrorman/src/main.rs:78
+msgid ""
+"Choose filters above and click 'Get Mirrors' to discover Arch Linux mirrors."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:129 crates/mirrorman/src/main.rs:151
+msgid "Added"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:164 crates/mirrorman/src/mirror_view.rs:163
+msgid "No Matches"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:165
+msgid "Try a different search query."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:175 crates/mirrorman/src/main.rs:231
+#: crates/mirrorman/src/main.rs:275
+msgid "MirrorMan"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:245 crates/mirrorman/src/main.rs:282
+#: crates/mirrorman/src/main.rs:290 crates/mirrorman/src/main.rs:502
+msgid "Active Mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:247
+msgid "Developer"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:248 crates/mirrorman/src/main.rs:514
+#: crates/mirrorman/src/repos_view.rs:32
+msgid "Repositories"
+msgstr "مخازن"
+
+#: crates/mirrorman/src/main.rs:249 crates/mirrorman/src/main.rs:454
+#: crates/mirrorman/src/main.rs:518
+msgid "Maintenance"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:268
+#, fuzzy
+msgid "Templates"
+msgstr "قالب‌های فهرست آینه"
+
+#: crates/mirrorman/src/main.rs:269
+msgid "History"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:270
+msgid "About"
+msgstr "درباره"
+
+#: crates/mirrorman/src/main.rs:294
+msgid "Benchmark active mirrors and rank by latency"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:298
+msgid "Sync"
+msgstr "همگام‌سازی"
+
+#: crates/mirrorman/src/main.rs:300
+#, fuzzy
+msgid "Preview diff, save mirrorlist, and sync pacman"
+msgstr "ذخیره فهرست آینه و همگام‌سازی مخازن"
+
+#: crates/mirrorman/src/main.rs:306
+msgid "Best Setup"
+msgstr "بهترین پیکربندی"
+
+#: crates/mirrorman/src/main.rs:307
+#, fuzzy
+msgid "Check Availability"
+msgstr "در حال بررسی دسترسی..."
+
+#: crates/mirrorman/src/main.rs:308
+msgid "Edit Raw Text"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:309
+msgid "Reload from Disk"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:310
+#: crates/mirrorman/src/mirrorlist_editor.rs:39
+#: crates/mirrorman/src/mirrorlist_editor.rs:40
+msgid "Copy Mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:312
+#, fuzzy
+msgid "Enable All"
+msgstr "فعال"
+
+#: crates/mirrorman/src/main.rs:313
+#, fuzzy
+msgid "Disable All"
+msgstr "غیرفعال"
+
+#: crates/mirrorman/src/main.rs:343
+#, fuzzy
+msgid "Filter active mirrors..."
+msgstr "در حال دریافت آینه‌ها..."
+
+#: crates/mirrorman/src/main.rs:349
+msgid "Speed"
+msgstr "سرعت"
+
+#: crates/mirrorman/src/main.rs:350
+msgid "Health"
+msgstr "سلامت"
+
+#: crates/mirrorman/src/main.rs:352
+msgid "Age"
+msgstr "قدمت"
+
+#: crates/mirrorman/src/main.rs:353
 msgid "Reliability"
 msgstr "قابلیت اطمینان"
+
+#: crates/mirrorman/src/main.rs:357
+#, fuzzy
+msgid "Sort mirrors by"
+msgstr "مجموع آینه‌ها:"
+
+#: crates/mirrorman/src/main.rs:395
+#, fuzzy
+msgid "Get Mirrors"
+msgstr "به‌روزرسانی آینه‌ها"
+
+#: crates/mirrorman/src/main.rs:397
+msgid "Fetch fresh Arch Linux mirrors (Ctrl+R)"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:400
+#, fuzzy
+msgid "Add Iranian"
+msgstr "افزودن آینه‌های ایرانی"
+
+#: crates/mirrorman/src/main.rs:401
+msgid "Add curated Iranian mirrors to your active list"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:413
+msgid "Filter discovered mirrors..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:461
+msgid "System Actions"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:462
+msgid "Common pacman maintenance tasks"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:465
+#, fuzzy
+msgid "Backup Mirrorlist"
+msgstr "پشتیبان‌گیری از فهرست آینه با زمان‌مهر"
+
+#: crates/mirrorman/src/main.rs:466
+msgid "Save a timestamped copy under /etc/pacman.d/"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:467
+msgid "Backup"
+msgstr "پشتیبان‌گیری"
+
+#: crates/mirrorman/src/main.rs:473
+#, fuzzy
+msgid "Clean Package Cache"
+msgstr "پاک‌سازی حافظه نهان بسته‌ها"
+
+#: crates/mirrorman/src/main.rs:474
+msgid "Remove uninstalled package archives"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:475
+#, fuzzy
+msgid "Clean Cache"
+msgstr "در حال پاک‌سازی حافظه نهان"
+
+#: crates/mirrorman/src/main.rs:481
+#, fuzzy
+msgid "Update System"
+msgstr "به‌روزرسانی سامانه؟"
+
+#: crates/mirrorman/src/main.rs:482
+msgid "Run pacman -Syu in a terminal"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:483 crates/mirrorman/src/main.rs:1222
+msgid "Open Terminal"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:715
+msgid "Fetch Failed"
+msgstr "دریافت ناموفق"
+
+#: crates/mirrorman/src/main.rs:744
+msgid "Speed test stopped"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:746
+msgid "Speed test complete"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:761
+#, fuzzy
+msgid "Availability check complete"
+msgstr "دسترسی"
+
+#: crates/mirrorman/src/main.rs:784
+#, fuzzy
+msgid "Repository Update Failed"
+msgstr "مخزن اضافه شد"
+
+#: crates/mirrorman/src/main.rs:799
+msgid "Added repository:"
+msgstr "مخزن اضافه شد:"
+
+#: crates/mirrorman/src/main.rs:808
+#, fuzzy
+msgid "Removed repository:"
+msgstr "مخزن اضافه شد:"
+
+#: crates/mirrorman/src/main.rs:812
+msgid "Error"
+msgstr "خطا"
+
+#: crates/mirrorman/src/main.rs:836
+msgid "No Protocols"
+msgstr "بدون پروتکل"
+
+#: crates/mirrorman/src/main.rs:836
+msgid "Select at least one protocol"
+msgstr "حداقل یک پروتکل را انتخاب کنید"
+
+#: crates/mirrorman/src/main.rs:848
+msgid "No IP Versions"
+msgstr "بدون نسخه IP"
+
+#: crates/mirrorman/src/main.rs:848
+msgid "Select at least one IP version"
+msgstr "حداقل یک نسخه IP را انتخاب کنید"
+
+#: crates/mirrorman/src/main.rs:860
+#, fuzzy
+msgid "Fetching..."
+msgstr "در حال دریافت آینه‌ها..."
+
+#: crates/mirrorman/src/main.rs:898
+#, fuzzy
+msgid "Added Iranian mirrors"
+msgstr "افزودن آینه‌های ایرانی"
+
+#: crates/mirrorman/src/main.rs:900
+msgid "Iranian mirrors are already active"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:987
+msgid "Enter a pacman mirror base URL (with or without /$repo/os/$arch)."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:991
+#, fuzzy
+msgid "https://mirror.example.com/archlinux/"
+msgstr "آدرس سرور (مثلاً https://mirror.example.com/archlinux/$repo/os/$arch)"
+
+#: crates/mirrorman/src/main.rs:993
+msgid "Country (optional, default: Custom)"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1045
+#, fuzzy
+msgid "Best Setup Applied"
+msgstr "بهترین پیکربندی"
+
+#: crates/mirrorman/src/main.rs:1048
+#, fuzzy
+msgid "Selected top mirrors across countries:"
+msgstr "انتخاب خودکار بهترین آینه‌ها از کشورهای مختلف"
+
+#: crates/mirrorman/src/main.rs:1070
+msgid "Checking availability..."
+msgstr "در حال بررسی دسترسی..."
+
+#: crates/mirrorman/src/main.rs:1110
+#: crates/mirrorman/src/mirrorlist_editor.rs:110
+msgid "Reloaded /etc/pacman.d/mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1122
+msgid "No mirrors configured yet"
+msgstr "هنوز آینه‌ای پیکربندی نشده"
+
+#: crates/mirrorman/src/main.rs:1128
+#: crates/mirrorman/src/mirrorlist_editor.rs:140
+#, fuzzy
+msgid "Mirrorlist copied to clipboard"
+msgstr "تنظیمات آینه در بریده‌دان رونوشت گرفته شد"
+
+#: crates/mirrorman/src/main.rs:1173
+msgid "Saving and syncing..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1175
+msgid "Syncing Repositories"
+msgstr "در حال همگام‌سازی مخازن"
+
+#: crates/mirrorman/src/main.rs:1176
+msgid "Saving mirrorlist and refreshing package databases..."
+msgstr "در حال ذخیره فهرست آینه و به‌روزرسانی پایگاه داده بسته‌ها..."
+
+#: crates/mirrorman/src/main.rs:1204
+#, fuzzy
+msgid "Mirrorlist saved and synced"
+msgstr "فهرست آینه ذخیره و مخازن با موفقیت همگام‌سازی شدند"
+
+#: crates/mirrorman/src/main.rs:1205
+msgid "Sync Failed"
+msgstr "همگام‌سازی ناموفق"
+
+#: crates/mirrorman/src/main.rs:1218
+msgid "Update System?"
+msgstr "به‌روزرسانی سامانه؟"
+
+#: crates/mirrorman/src/main.rs:1219
+msgid "This will open a terminal and run pacman -Syu."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1242
+#, fuzzy
+msgid "Cleaning cache..."
+msgstr "در حال پاک‌سازی حافظه نهان"
+
+#: crates/mirrorman/src/main.rs:1253
+#, fuzzy
+msgid "Package cache cleaned"
+msgstr "حافظه نهان بسته‌ها با موفقیت پاک‌سازی شد"
+
+#: crates/mirrorman/src/main.rs:1254
+msgid "Cache Clean Failed"
+msgstr "پاک‌سازی حافظه نهان ناموفق"
+
+#: crates/mirrorman/src/main.rs:1270
+msgid "Creating backup..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1281
+#, fuzzy
+msgid "Backup created:"
+msgstr "پشتیبان‌گیری ناموفق"
+
+#: crates/mirrorman/src/main.rs:1282
+msgid "Backup Failed"
+msgstr "پشتیبان‌گیری ناموفق"
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:16
+#: crates/mirrorman/src/mirrorlist_editor.rs:24
+msgid "Edit Raw Mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:30
+msgid "Reload from disk"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:31
+#, fuzzy
+msgid "Reload mirrorlist"
+msgstr "مجموع آینه‌ها:"
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:34
+#, fuzzy
+msgid "Restore Backup"
+msgstr "پشتیبان‌گیری"
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:35
+msgid "Load /etc/pacman.d/mirrorlist.backup"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:120
+msgid "Backup loaded; click Save to apply"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:125
+#, fuzzy
+msgid "No Backup Found"
+msgstr "پشتیبان‌گیری ناموفق"
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:126
+msgid "No backup file found at /etc/pacman.d/mirrorlist.backup."
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:160
+msgid "Save Empty Mirrorlist?"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:162
+msgid ""
+"No active 'Server =' lines were found. Saving this could break pacman "
+"downloads."
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:166
+msgid "Save Anyway"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:209
+#, fuzzy
+msgid "Mirrorlist saved"
+msgstr "قالب‌های فهرست آینه"
+
+#: crates/mirrorman/src/mirror_view.rs:56
+msgid ""
+"No mirrors matched your filters. Try allowing more protocols, countries, or "
+"turning off 'Up-to-date only'."
+msgstr ""
+
+#: crates/mirrorman/src/mirror_view.rs:62
+msgid "No Mirrors Loaded"
+msgstr "هیچ آینه‌ای بارگذاری نشده"
+
+#: crates/mirrorman/src/mirror_view.rs:63
+msgid "Refresh to download the latest Arch Linux mirror list."
+msgstr ""
+
+#: crates/mirrorman/src/mirror_view.rs:142
+#: crates/mirrorman/src/repos_view.rs:75 crates/mirrorman/src/repos_view.rs:96
+#: crates/mirrorman/src/repos_view.rs:252
+msgid "Enable"
+msgstr "فعال"
+
+#: crates/mirrorman/src/mirror_view.rs:164
+msgid "Try a different search term."
+msgstr ""
+
+#: crates/mirrorman/src/mirror_view.rs:181
+msgid "Show All"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:113
+#: crates/mirrorman/src/pacman_settings.rs:401
+msgid "Pacman Options"
+msgstr "گزینه‌های Pacman"
+
+#: crates/mirrorman/src/pacman_settings.rs:115
+msgid ""
+"Edit /etc/pacman.conf options. Changes are backed up automatically by "
+"mirrorman-helper."
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:122
+#: crates/mirrorman/src/pacman_settings.rs:439
+msgid "IgnorePkg"
+msgstr "نادیده‌گرفتن بسته"
+
+#: crates/mirrorman/src/pacman_settings.rs:123
+#: crates/mirrorman/src/pacman_settings.rs:440
+msgid "Space-separated packages to ignore during upgrades"
+msgstr "بسته‌های جدا شده با فاصله برای نادیده گرفتن در به‌روزرسانی"
+
+#: crates/mirrorman/src/pacman_settings.rs:133
+#: crates/mirrorman/src/pacman_settings.rs:447
+msgid "HoldPkg"
+msgstr "نگهداری بسته"
+
+#: crates/mirrorman/src/pacman_settings.rs:134
+#: crates/mirrorman/src/pacman_settings.rs:448
+msgid "Space-separated packages to hold during upgrades"
+msgstr "بسته‌های جدا شده با فاصله برای نگهداری در به‌روزرسانی"
+
+#: crates/mirrorman/src/pacman_settings.rs:144
+#: crates/mirrorman/src/pacman_settings.rs:455
+msgid "NoUpgrade"
+msgstr "بدون به‌روزرسانی"
+
+#: crates/mirrorman/src/pacman_settings.rs:145
+#: crates/mirrorman/src/pacman_settings.rs:456
+msgid "Space-separated files to protect from upgrade"
+msgstr "پرونده‌های جدا شده با فاصله برای محافظت از به‌روزرسانی"
+
+#: crates/mirrorman/src/pacman_settings.rs:155
+#: crates/mirrorman/src/pacman_settings.rs:463
+msgid "NoExtract"
+msgstr "بدون استخراج"
+
+#: crates/mirrorman/src/pacman_settings.rs:156
+#: crates/mirrorman/src/pacman_settings.rs:464
+msgid "Space-separated files to skip during extraction"
+msgstr "پرونده‌های جدا شده با فاصله برای رد شدن در هنگام استخراج"
+
+#: crates/mirrorman/src/pacman_settings.rs:166
+#: crates/mirrorman/src/pacman_settings.rs:471
+msgid "SyncFirst"
+msgstr "همگام‌سازی اولیه"
+
+#: crates/mirrorman/src/pacman_settings.rs:167
+#: crates/mirrorman/src/pacman_settings.rs:472
+msgid "Space-separated packages to sync first"
+msgstr "بسته‌های جدا شده با فاصله برای همگام‌سازی اولیه"
+
+#: crates/mirrorman/src/pacman_settings.rs:177
+#: crates/mirrorman/src/pacman_settings.rs:479
+msgid "CheckSpace"
+msgstr "بررسی فضا"
+
+#: crates/mirrorman/src/pacman_settings.rs:178
+#: crates/mirrorman/src/pacman_settings.rs:480
+msgid "Check for sufficient disk space before installing"
+msgstr "بررسی فضای کافی دیسک قبل از نصب"
+
+#: crates/mirrorman/src/pacman_settings.rs:187
+#: crates/mirrorman/src/pacman_settings.rs:489
+msgid "ILoveCandy"
+msgstr "نوار آب‌نباتی"
+
+#: crates/mirrorman/src/pacman_settings.rs:188
+#: crates/mirrorman/src/pacman_settings.rs:490
+msgid "Display a candy cane progress bar"
+msgstr "نمایش نوار پیشرفت آب‌نباتی"
+
+#: crates/mirrorman/src/pacman_settings.rs:197
+#: crates/mirrorman/src/pacman_settings.rs:499
+msgid "ParallelDownloads"
+msgstr "دانلود همزمان"
+
+#: crates/mirrorman/src/pacman_settings.rs:198
+#: crates/mirrorman/src/pacman_settings.rs:500
+msgid "Number of parallel downloads (1-100)"
+msgstr "تعداد دانلودهای همزمان (۱-۱۰۰)"
+
+#: crates/mirrorman/src/pacman_settings.rs:206
+#: crates/mirrorman/src/pacman_settings.rs:507
+msgid "CleanMethod"
+msgstr "روش پاک‌سازی"
+
+#: crates/mirrorman/src/pacman_settings.rs:207
+#: crates/mirrorman/src/pacman_settings.rs:508
+msgid "Cache cleaning method"
+msgstr "روش پاک‌سازی حافظه نهان"
+
+#: crates/mirrorman/src/pacman_settings.rs:208
+#: crates/mirrorman/src/pacman_settings.rs:509
+msgid "KeepInstalled"
+msgstr "نگهداری نصب‌شده"
+
+#: crates/mirrorman/src/pacman_settings.rs:208
+#: crates/mirrorman/src/pacman_settings.rs:509
+msgid "KeepCurrent"
+msgstr "نگهداری فعلی"
+
+#: crates/mirrorman/src/pacman_settings.rs:218
+#: crates/mirrorman/src/pacman_settings.rs:519
+msgid "Architecture"
+msgstr "معماری"
+
+#: crates/mirrorman/src/pacman_settings.rs:219
+#: crates/mirrorman/src/pacman_settings.rs:520
+msgid "System architecture"
+msgstr "معماری سامانه"
+
+#: crates/mirrorman/src/pacman_settings.rs:220
+#: crates/mirrorman/src/pacman_settings.rs:521
+msgid "auto"
+msgstr "خودکار"
+
+#: crates/mirrorman/src/pacman_settings.rs:220
+#: crates/mirrorman/src/pacman_settings.rs:521
+msgid "x86_64"
+msgstr "x86_64"
+
+#: crates/mirrorman/src/pacman_settings.rs:220
+#: crates/mirrorman/src/pacman_settings.rs:521
+msgid "x86_64_v3"
+msgstr "x86_64_v3"
+
+#: crates/mirrorman/src/pacman_settings.rs:230
+#: crates/mirrorman/src/pacman_settings.rs:531
+msgid "Scheduled Refresh"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:232
+#: crates/mirrorman/src/pacman_settings.rs:533
+msgid "Run mirrorman-refresh.timer in the background via systemd"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:237
+#: crates/mirrorman/src/pacman_settings.rs:538
+msgid "Enable Background Timer"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:238
+#: crates/mirrorman/src/pacman_settings.rs:539
+#, fuzzy
+msgid "Checking timer status..."
+msgstr "در حال بررسی دسترسی..."
+
+#: crates/mirrorman/src/pacman_settings.rs:247
+#, fuzzy
+msgid "Save Pacman Settings"
+msgstr "تنظیمات Pacman"
+
+#: crates/mirrorman/src/pacman_settings.rs:271
+#: crates/mirrorman/src/pacman_settings.rs:564
+msgid "Timer is currently active (daily)"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:273
+#: crates/mirrorman/src/pacman_settings.rs:566
+msgid "Timer is currently inactive"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:285
+msgid "Saving..."
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:377
+#: crates/mirrorman/src/pacman_settings.rs:670
+#, fuzzy
+msgid "Settings saved; timer update failed"
+msgstr "تنظیمات با موفقیت ذخیره شد."
+
+#: crates/mirrorman/src/pacman_settings.rs:380
+#: crates/mirrorman/src/pacman_settings.rs:673
+#, fuzzy
+msgid "Pacman settings saved"
+msgstr "تنظیمات Pacman"
+
+#: crates/mirrorman/src/pacman_settings.rs:384
+#: crates/mirrorman/src/pacman_settings.rs:677
+msgid "Failed to Save Settings"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:433
+msgid "Package Management"
+msgstr "مدیریت بسته"
+
+#: crates/mirrorman/src/repos_view.rs:33
+msgid "Manage standard, third-party, and custom pacman repositories"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:35 crates/mirrorman/src/repos_view.rs:266
+msgid "Add Repository"
+msgstr "افزودن مخزن"
+
+#: crates/mirrorman/src/repos_view.rs:44
+#, fuzzy
+msgid "Standard Repositories"
+msgstr "در حال همگام‌سازی مخازن"
+
+#: crates/mirrorman/src/repos_view.rs:45
+msgid "Core Arch/Parch package repositories"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:49
+msgid "Third-Party Repositories"
+msgstr "مخازن شخص ثالث"
+
+#: crates/mirrorman/src/repos_view.rs:51
+msgid "Enabling these imports their keyring and configures pacman.conf"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:56
+#, fuzzy
+msgid "Custom Repositories"
+msgstr "مخازن"
+
+#: crates/mirrorman/src/repos_view.rs:58
+msgid "User-defined repositories loaded from /etc/pacman.conf"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:89
+msgid "Chaotic-AUR"
+msgstr "Chaotic-AUR"
+
+#: crates/mirrorman/src/repos_view.rs:89
+msgid "BlackArch"
+msgstr "BlackArch"
+
+#: crates/mirrorman/src/repos_view.rs:89
+msgid "ArchLinuxCN"
+msgstr "ArchLinuxCN"
+
+#: crates/mirrorman/src/repos_view.rs:172
+#, fuzzy
+msgid "Updating repository..."
+msgstr "مخزن اضافه شد:"
+
+#: crates/mirrorman/src/repos_view.rs:213
+#, fuzzy
+msgid "Custom repository"
+msgstr "مخزن اضافه شد:"
+
+#: crates/mirrorman/src/repos_view.rs:219
+#, fuzzy
+msgid "Remove Repository"
+msgstr "افزودن مخزن"
+
+#: crates/mirrorman/src/repos_view.rs:220
+msgid "Remove"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:227
+#, fuzzy
+msgid "Removing repository..."
+msgstr "مخزن اضافه شد:"
+
+#: crates/mirrorman/src/repos_view.rs:267
+msgid "Enter a repository name and server URL"
+msgstr "نام مخزن و آدرس سرور را وارد کنید"
+
+#: crates/mirrorman/src/repos_view.rs:272
+msgid "Repository name (e.g. myrepo)"
+msgstr "نام مخزن (مثلاً myrepo)"
+
+#: crates/mirrorman/src/repos_view.rs:275
+#, fuzzy
+msgid "Server URL (e.g. https://mirror.example.com/$repo/os/$arch)"
+msgstr "آدرس سرور (مثلاً https://mirror.example.com/archlinux/$repo/os/$arch)"
+
+#: crates/mirrorman/src/repos_view.rs:278
+msgid "SigLevel"
+msgstr "SigLevel"
+
+#: crates/mirrorman/src/repos_view.rs:308
+#, fuzzy
+msgid "Adding repository..."
+msgstr "افزودن مخزن"
+
+#: crates/mirrorman/src/state.rs:106 crates/mirrorman/src/state.rs:107
+msgid "Stop Test"
+msgstr ""
+
+#: crates/mirrorman/src/state.rs:219 crates/mirrorman/src/state.rs:226
+msgid "OK"
+msgstr "تأیید"
+
+#~ msgid "Added 3 Iranian mirrors."
+#~ msgstr "۳ آینه ایرانی اضافه شد."
+
+#~ msgid "Backing Up"
+#~ msgstr "در حال پشتیبان‌گیری"
+
+#~ msgid "Check mirror availability via HEAD request"
+#~ msgstr "بررسی دسترسی آینه با درخواست HEAD"
+
+#~ msgid "Clean"
+#~ msgstr "پاک‌سازی"
+
+#~ msgid "Configure mirror selection criteria"
+#~ msgstr "پیکربندی معیارهای انتخاب آینه"
+
+#~ msgid "Configure your filters and click 'Fetch' to load available mirrors"
+#~ msgstr ""
+#~ "صافی‌های خود را تنظیم کرده و روی «دریافت» کلیک کنید تا آینه‌های موجود "
+#~ "بارگذاری شوند"
+
+#~ msgid "Copied!"
+#~ msgstr "رونوشت گرفته شد"
+
+#~ msgid "Copy mirror configuration to clipboard"
+#~ msgstr "رونوشت تنظیمات آینه در بریده‌دان"
+
+#~ msgid "Creating timestamped backup of mirrorlist..."
+#~ msgstr "در حال ایجاد پشتیبان زمان‌مهر از فهرست آینه..."
+
+#~ msgid "Disabled"
+#~ msgstr "غیرفعال"
+
+#~ msgid "Enabled"
+#~ msgstr "فعال"
+
+#~ msgid "Enable or disable additional repositories"
+#~ msgstr "فعال یا غیرفعال کردن مخازن اضافی"
+
+#~ msgid "Enable or disable repositories"
+#~ msgstr "فعال یا غیرفعال کردن مخازن"
+
+#~ msgid "Fetch"
+#~ msgstr "دریافت"
+
+#~ msgid "IPv4"
+#~ msgstr "IPv4"
+
+#~ msgid "IPv6"
+#~ msgstr "IPv6"
+
+#~ msgid "Iran Blackout"
+#~ msgstr "قطع اینترنت ایران"
+
+#~ msgid "Iran Blackout Added"
+#~ msgstr "آینه‌های قطع اینترنت ایران اضافه شد"
+
+#~ msgid "Mirrorlist backup created successfully"
+#~ msgstr "پشتیبان فهرست آینه با موفقیت ایجاد شد"
+
+#~ msgid "Nothing to Share"
+#~ msgstr "چیزی برای اشتراک‌گذاری وجود ندارد"
+
+#~ msgid "Ranking Error"
+#~ msgstr "خطا در رتبه‌بندی"
+
+#~ msgid "Removing old package files from cache..."
+#~ msgstr "در حال حذف پرونده‌های قدیمی بسته از حافظه نهان..."
+
+#~ msgid "Share"
+#~ msgstr "اشتراک‌گذاری"
+
+#~ msgid "Show only synchronized mirrors"
+#~ msgstr "فقط آینه‌های همگام‌سازی‌شده را نشان بده"
+
+#~ msgid "Sort by:"
+#~ msgstr "مرتب‌سازی بر اساس:"
+
+#~ msgid "Success"
+#~ msgstr "موفقیت"
+
+#~ msgid "Sync repositories to use it"
+#~ msgstr "برای استفاده از آن مخازن را همگام‌سازی کنید"
+
+#~ msgid "Test & Rank"
+#~ msgstr "آزمایش و رتبه‌بندی"
+
+#~ msgid "This will update all system packages. Continue?"
+#~ msgstr "این کار همه بسته‌های سامانه را به‌روزرسانی می‌کند. ادامه می‌دهید؟"
+
+#~ msgid "Unknown"
+#~ msgstr "ناشناخته"
+
+#~ msgid "Update"
+#~ msgstr "به‌روزرسانی"
+
+#~ msgid "Update all system packages"
+#~ msgstr "به‌روزرسانی همه بسته‌های سامانه"
+
+#~ msgid "Toggle Sidebar"
+#~ msgstr "تغییر وضعیت نوار کناری"
+
+#~ msgid "Auto Refresh Timer"
+#~ msgstr "زمان‌بندی بروزرسانی خودکار"
+
+#~ msgid "Automatically update mirrorlist on a systemd timer schedule"
+#~ msgstr "بروزرسانی خودکار فهرست آینه‌ها در جدول زمانی systemd"
+
+#~ msgid "Enable Auto Refresh"
+#~ msgstr "فعال‌سازی بروزرسانی خودکار"
+
+#~ msgid "Run systemd background timer unit (mirrorman-refresh.timer)"
+#~ msgstr "اجرای تایمر پس‌زمینه systemd"
+
+#~ msgid "Score"
+#~ msgstr "امتیاز"

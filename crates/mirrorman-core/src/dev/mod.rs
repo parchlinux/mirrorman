@@ -7,18 +7,24 @@ pub use detectors::EcosystemDetector;
 pub use models::{DevEcosystemKind, DevMirror, EcosystemStatus};
 
 use detectors::{
-    cargo::CargoDetector, composer::ComposerDetector, gem::GemDetector, go::GoDetector,
-    npm::NpmDetector, pip::PipDetector,
+    cargo::CargoDetector, composer::ComposerDetector, docker::DockerDetector, gem::GemDetector,
+    go::GoDetector, npm::NpmDetector, pip::PipDetector, pnpm::PnpmDetector,
+    podman::PodmanDetector, uv::UvDetector, yarn::YarnDetector,
 };
 
 pub fn get_detector(kind: DevEcosystemKind) -> Box<dyn EcosystemDetector> {
     match kind {
         DevEcosystemKind::Pip => Box::new(PipDetector::new()),
+        DevEcosystemKind::Uv => Box::new(UvDetector::new()),
         DevEcosystemKind::Npm => Box::new(NpmDetector::new()),
+        DevEcosystemKind::Pnpm => Box::new(PnpmDetector::new()),
+        DevEcosystemKind::Yarn => Box::new(YarnDetector::new()),
         DevEcosystemKind::Cargo => Box::new(CargoDetector::new()),
         DevEcosystemKind::Go => Box::new(GoDetector::new()),
         DevEcosystemKind::Gem => Box::new(GemDetector::new()),
         DevEcosystemKind::Composer => Box::new(ComposerDetector::new()),
+        DevEcosystemKind::Docker => Box::new(DockerDetector::new()),
+        DevEcosystemKind::Podman => Box::new(PodmanDetector::new()),
     }
 }
 

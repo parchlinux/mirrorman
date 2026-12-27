@@ -19,70 +19,99 @@ fn call_helper(
     )
 }
 
+/// Returns `true` only when the D-Bus helper service itself is unavailable
+/// (so falling back to `pkexec` makes sense). Authorization denials and real
+/// command failures must be surfaced directly instead of prompting twice.
+fn should_fallback_to_pkexec(err: &zbus::Error) -> bool {
+    let msg = err.to_string();
+    !msg.contains("AccessDenied")
+        && !msg.contains("not authorized")
+        && !msg.contains("Failed(")
+        && (msg.contains("ServiceUnknown")
+            || msg.contains("NameHasNoOwner")
+            || msg.contains("NoReply")
+            || msg.contains("Could not activate")
+            || msg.contains("I/O error")
+            || msg.contains("Connection refused")
+            || msg.contains("No such file or directory"))
+}
+
 impl HelperClient {
     pub fn save_mirrorlist(content: &str) -> Result<(), String> {
         if content.len() > MAX_CONTENT_LEN {
             return Err("mirrorlist content too large".to_string());
         }
-        if let Ok(reply) = call_helper("SaveMirrorlist", &(content,)) {
-            if let Ok(true) = reply.body().deserialize::<bool>() {
-                return Ok(());
-            }
+        match call_helper("SaveMirrorlist", &(content,)) {
+            Ok(reply) => match reply.body().deserialize::<bool>() {
+                Ok(true) => Ok(()),
+                _ => Err("Helper failed to save mirrorlist".to_string()),
+            },
+            Err(e) if should_fallback_to_pkexec(&e) => Self::fallback_save_mirrorlist(content),
+            Err(e) => Err(format!("Authorization or helper error: {e}")),
         }
-        Self::fallback_save_mirrorlist(content)
     }
 
     pub fn save_pacman_conf(content: &str) -> Result<(), String> {
         if content.len() > MAX_CONTENT_LEN {
             return Err("pacman.conf content too large".to_string());
         }
-        if let Ok(reply) = call_helper("SavePacmanConf", &(content,)) {
-            if let Ok(true) = reply.body().deserialize::<bool>() {
-                return Ok(());
-            }
+        match call_helper("SavePacmanConf", &(content,)) {
+            Ok(reply) => match reply.body().deserialize::<bool>() {
+                Ok(true) => Ok(()),
+                _ => Err("Helper failed to save pacman.conf".to_string()),
+            },
+            Err(e) if should_fallback_to_pkexec(&e) => Self::fallback_save_pacman_conf(content),
+            Err(e) => Err(format!("Authorization or helper error: {e}")),
         }
-        Self::fallback_save_pacman_conf(content)
     }
 
     pub fn run_pacman(args: &[&str]) -> Result<(bool, String, String), String> {
         let vec_args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
         validate_pacman_args(&vec_args)?;
-        if let Ok(reply) = call_helper("RunPacman", &(vec_args,)) {
-            if let Ok(tuple) = reply.body().deserialize::<(bool, String, String)>() {
-                return Ok(tuple);
-            }
+        match call_helper("RunPacman", &(vec_args,)) {
+            Ok(reply) => reply
+                .body()
+                .deserialize::<(bool, String, String)>()
+                .map_err(|e| format!("Invalid helper reply: {e}")),
+            Err(e) if should_fallback_to_pkexec(&e) => Self::fallback_run_pacman(args),
+            Err(e) => Err(format!("Authorization or helper error: {e}")),
         }
-        Self::fallback_run_pacman(args)
     }
 
     pub fn run_command(command: &str, args: &[&str]) -> Result<(bool, String, String), String> {
         let vec_args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
         validate_run_command(command, &vec_args)?;
-        if let Ok(reply) = call_helper("RunCommand", &(command, vec_args)) {
-            if let Ok(tuple) = reply.body().deserialize::<(bool, String, String)>() {
-                return Ok(tuple);
-            }
+        match call_helper("RunCommand", &(command, vec_args)) {
+            Ok(reply) => reply
+                .body()
+                .deserialize::<(bool, String, String)>()
+                .map_err(|e| format!("Invalid helper reply: {e}")),
+            Err(e) if should_fallback_to_pkexec(&e) => Self::fallback_run_command(command, args),
+            Err(e) => Err(format!("Authorization or helper error: {e}")),
         }
-        Self::fallback_run_command(command, args)
     }
 
     /// Runs the pinned BlackArch `strap.sh` bootstrap through the dedicated
     /// helper operation. Never falls through to arbitrary shell execution.
     pub fn run_blackarch_strap() -> Result<(bool, String, String), String> {
-        if let Ok(reply) = call_helper("RunBlackArchStrap", &()) {
-            if let Ok(tuple) = reply.body().deserialize::<(bool, String, String)>() {
-                return Ok(tuple);
+        match call_helper("RunBlackArchStrap", &()) {
+            Ok(reply) => reply
+                .body()
+                .deserialize::<(bool, String, String)>()
+                .map_err(|e| format!("Invalid helper reply: {e}")),
+            Err(e) if should_fallback_to_pkexec(&e) => {
+                let output = std::process::Command::new("pkexec")
+                    .args(["bash", "-c", BLACKARCH_STRAP_SCRIPT])
+                    .output()
+                    .map_err(|e| format!("Failed to execute pkexec bash: {e}"))?;
+                Ok((
+                    output.status.success(),
+                    String::from_utf8_lossy(&output.stdout).to_string(),
+                    String::from_utf8_lossy(&output.stderr).to_string(),
+                ))
             }
+            Err(e) => Err(format!("Authorization or helper error: {e}")),
         }
-        let output = std::process::Command::new("pkexec")
-            .args(["bash", "-c", BLACKARCH_STRAP_SCRIPT])
-            .output()
-            .map_err(|e| format!("Failed to execute pkexec bash: {e}"))?;
-        Ok((
-            output.status.success(),
-            String::from_utf8_lossy(&output.stdout).to_string(),
-            String::from_utf8_lossy(&output.stderr).to_string(),
-        ))
     }
 
     fn fallback_save_mirrorlist(content: &str) -> Result<(), String> {

@@ -7,6 +7,7 @@ use mirrorman_core::dev::models::{DevEcosystemKind, DevMirror, EcosystemStatus};
 use mirrorman_core::dev::{
     reset_ecosystem_mirror, scan_ecosystems, set_ecosystem_mirror, test_ecosystem_mirrors,
 };
+use mirrorman_core::{i18n, tr};
 
 static APP_ID: &str = "com.parchlinux.mirrorman.dev";
 
@@ -18,6 +19,7 @@ struct AppState {
 type SharedState = Rc<RefCell<AppState>>;
 
 fn main() -> glib::ExitCode {
+    i18n::init();
     let app = adw::Application::builder().application_id(APP_ID).build();
 
     app.connect_activate(build_ui);
@@ -26,7 +28,7 @@ fn main() -> glib::ExitCode {
 
 fn build_ui(app: &adw::Application) {
     let window = adw::ApplicationWindow::new(app);
-    window.set_title(Some("Developer Mirrors"));
+    window.set_title(Some(tr!("Developer Mirrors")));
     window.set_icon_name(Some("com.parchlinux.mirrorman.dev"));
     window.set_default_size(780, 580);
     window.set_size_request(420, 380);
@@ -78,23 +80,30 @@ fn build_overview_page(
     let header = adw::HeaderBar::new();
     toolbar_view.add_top_bar(&header);
 
-    let title = adw::WindowTitle::new("Developer Mirrors", "Language Package Manager Mirrors");
+    let title = adw::WindowTitle::new(
+        tr!("Developer Mirrors"),
+        tr!("Language Package Manager Mirrors"),
+    );
     header.set_title_widget(Some(&title));
 
     // Benchmark all button
     let benchmark_all_btn = gtk4::Button::builder()
         .icon_name("view-refresh-symbolic")
-        .tooltip_text("Benchmark All Installed Tools")
+        .tooltip_text(tr!("Benchmark All Installed Tools"))
         .build();
+    benchmark_all_btn.update_property(&[gtk4::accessible::Property::Label(tr!(
+        "Benchmark All Installed Tools"
+    ))]);
     header.pack_start(&benchmark_all_btn);
 
     // Primary menu
     let menu_btn = gtk4::MenuButton::builder()
         .icon_name("open-menu-symbolic")
-        .tooltip_text("Main Menu")
+        .tooltip_text(tr!("Main Menu"))
         .build();
+    menu_btn.update_property(&[gtk4::accessible::Property::Label(tr!("Main Menu"))]);
     let menu = gtk4::gio::Menu::new();
-    menu.append(Some("About Developer Mirrors"), Some("app.about"));
+    menu.append(Some(tr!("About Developer Mirrors")), Some("app.about"));
     menu_btn.set_menu_model(Some(&menu));
     header.pack_end(&menu_btn);
 
@@ -608,12 +617,13 @@ fn make_latency_badge(ms: f64) -> gtk4::Label {
 
 fn show_about_dialog(parent: &adw::ApplicationWindow) {
     let dialog = adw::AboutDialog::builder()
-        .application_name("Developer Mirrors")
+        .application_name(tr!("Developer Mirrors"))
         .application_icon("com.parchlinux.mirrorman.dev")
-        .developer_name("Parch GNU/Linux Team")
+        .developer_name(tr!("Parch GNU/Linux Team"))
         .version(env!("CARGO_PKG_VERSION"))
-        .comments("Developer package manager mirror manager for Parch Linux")
+        .comments(tr!("Developer package manager mirror manager for Parch Linux"))
         .website("https://parchlinux.com")
+        .issue_url("https://github.com/parchlinux/mirrorman/issues")
         .license_type(gtk4::License::Gpl30)
         .build();
 

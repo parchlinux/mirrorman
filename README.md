@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="data/com.parchlinux.mirrorman.svg">
-  <img alt="MirrorMan Logo" src="data/com.parchlinux.mirrorman.svg" width="128" height="128">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/data/com.parchlinux.mirrorman.svg">
+  <img alt="MirrorMan Logo" src="assets/data/com.parchlinux.mirrorman.svg" width="128" height="128">
 </picture>
 
 # MirrorMan

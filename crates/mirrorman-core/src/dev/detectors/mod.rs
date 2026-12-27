@@ -1,9 +1,14 @@
 pub mod cargo;
 pub mod composer;
+pub mod docker;
 pub mod gem;
 pub mod go;
 pub mod npm;
 pub mod pip;
+pub mod pnpm;
+pub mod podman;
+pub mod uv;
+pub mod yarn;
 
 use super::models::{DevEcosystemKind, DevMirror, EcosystemStatus};
 use std::path::PathBuf;

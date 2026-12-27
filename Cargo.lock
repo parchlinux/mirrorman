@@ -1380,8 +1380,9 @@ dependencies = [
 
 [[package]]
 name = "mirrorman"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
+ "async-channel",
  "glib",
  "gtk4",
  "libadwaita",
@@ -1390,7 +1391,7 @@ dependencies = [
 
 [[package]]
 name = "mirrorman-cli"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "chrono",
  "clap",
@@ -1402,7 +1403,7 @@ dependencies = [
 
 [[package]]
 name = "mirrorman-core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "chrono",
  "gettext-rs",
@@ -1419,7 +1420,7 @@ dependencies = [
 
 [[package]]
 name = "mirrorman-dev"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "async-channel",
  "glib",
@@ -1430,7 +1431,7 @@ dependencies = [
 
 [[package]]
 name = "mirrorman-helper"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "mirrorman-core",
  "tokio",

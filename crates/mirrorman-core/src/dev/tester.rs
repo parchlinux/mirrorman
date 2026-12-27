@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use super::models::DevMirror;
 
-const USER_AGENT: &str = "mirrorman/0.6.0";
+const USER_AGENT: &str = concat!("mirrorman/", env!("CARGO_PKG_VERSION"));
 
 /// Shared, concurrently-written mirror test results: (mirror index, ping time).
 type MirrorResults = Arc<Mutex<Vec<(usize, Option<f64>)>>>;
@@ -40,7 +40,10 @@ pub fn test_dev_mirrors(mirrors: &mut [DevMirror], max_workers: usize) {
 
     let client = match reqwest::blocking::Client::builder()
         .user_agent(USER_AGENT)
-        .timeout(std::time::Duration::from_secs(5))
+        .connect_timeout(std::time::Duration::from_millis(1800))
+        .timeout(std::time::Duration::from_millis(3500))
+        .tcp_nodelay(true)
+        .pool_max_idle_per_host(0)
         .build()
     {
         Ok(c) => Arc::new(c),

@@ -10,11 +10,13 @@ pub struct LogEntry {
 }
 
 pub fn parse_pacman_log() -> Vec<LogEntry> {
-    let content = match fs::read_to_string("/var/log/pacman.log") {
-        Ok(c) => c,
-        Err(_) => return Vec::new(),
-    };
-    parse_log_str(&content)
+    read_pacman_log().unwrap_or_default()
+}
+
+pub fn read_pacman_log() -> Result<Vec<LogEntry>, String> {
+    let content = fs::read_to_string("/var/log/pacman.log")
+        .map_err(|e| format!("Failed to read /var/log/pacman.log: {e}"))?;
+    Ok(parse_log_str(&content))
 }
 
 pub fn parse_log_str(content: &str) -> Vec<LogEntry> {

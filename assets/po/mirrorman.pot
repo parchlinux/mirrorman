@@ -1,15 +1,14 @@
-# Parch Repository Manager - Translation Template
-# Copyright (C) 2026 Parch GNU/Linux Team
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the mirrorman package.
-#
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: mirrorman 0.4\n"
-"Report-Msgid-Bugs-To: https://github.com/parchlinux/mirrorman\n"
-"POT-Creation-Date: 2026-07-10 00:00+0000\n"
+"Project-Id-Version: mirrorman 0.7.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 20:16+0330\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,503 +17,1148 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/main.rs
-msgid "About"
+#: crates/mirrorman-dev/src/main.rs:31 crates/mirrorman-dev/src/main.rs:84
+#: crates/mirrorman-dev/src/main.rs:620 crates/mirrorman/src/dev_view.rs:38
+#: crates/mirrorman/src/dev_view.rs:266 crates/mirrorman/src/main.rs:510
+msgid "Developer Mirrors"
 msgstr ""
 
-#: src/main.rs
-msgid "Add"
+#: crates/mirrorman-dev/src/main.rs:85
+msgid "Language Package Manager Mirrors"
 msgstr ""
 
-#: src/main.rs
-msgid "Added 3 Iranian mirrors."
+#: crates/mirrorman-dev/src/main.rs:92 crates/mirrorman-dev/src/main.rs:95
+msgid "Benchmark All Installed Tools"
 msgstr ""
 
-#: src/main.rs
-msgid "Added repository:"
+#: crates/mirrorman-dev/src/main.rs:102 crates/mirrorman-dev/src/main.rs:104
+msgid "Main Menu"
 msgstr ""
 
-#: src/main.rs
-msgid "Add Iranian mirrors"
+#: crates/mirrorman-dev/src/main.rs:106
+msgid "About Developer Mirrors"
 msgstr ""
 
-#: src/main.rs
-msgid "Add Repository"
-msgstr ""
-
-#: src/main.rs
-msgid "Age"
-msgstr ""
-
-#: src/main.rs
-msgid "ArchLinuxCN"
-msgstr ""
-
-#: src/main.rs
-msgid "Availability"
-msgstr ""
-
-#: src/main.rs
-msgid "Backup"
-msgstr ""
-
-#: src/main.rs
-msgid "Backup Failed"
-msgstr ""
-
-#: src/main.rs
-msgid "Backup mirrorlist with timestamp"
-msgstr ""
-
-#: src/main.rs
-msgid "Backing Up"
-msgstr ""
-
-#: src/main.rs
-msgid "BlackArch"
-msgstr ""
-
-#: src/main.rs
-msgid "Cache Clean Failed"
-msgstr ""
-
-#: src/main.rs
-msgid "Cancel"
-msgstr ""
-
-#: src/main.rs
-msgid "Chaotic-AUR"
-msgstr ""
-
-#: src/main.rs
-msgid "Checking availability..."
-msgstr ""
-
-#: src/main.rs
-msgid "Check mirror availability via HEAD request"
-msgstr ""
-
-#: src/main.rs
-msgid "Clean"
-msgstr ""
-
-#: src/main.rs
-msgid "Cleaning Cache"
-msgstr ""
-
-#: src/main.rs
-msgid "Clean package cache"
-msgstr ""
-
-#: src/main.rs
-msgid "Configure mirror selection criteria"
-msgstr ""
-
-#: src/main.rs
-msgid "Configure your filters and click 'Fetch' to load available mirrors"
-msgstr ""
-
-#: src/main.rs
-msgid "Copied!"
-msgstr ""
-
-#: src/main.rs
-msgid "Copy mirror configuration to clipboard"
-msgstr ""
-
-#: src/main.rs
-msgid "Copyright 2026 Parch GNU/Linux Team"
-msgstr ""
-
-#: src/main.rs
-msgid "Country"
-msgstr ""
-
-#: src/main.rs
-msgid "Creating timestamped backup of mirrorlist..."
-msgstr ""
-
-#: src/main.rs
-msgid "Disable"
-msgstr ""
-
-#: src/main.rs
-msgid "Disabled"
-msgstr ""
-
-#: src/main.rs
-msgid "Enable"
-msgstr ""
-
-#: src/main.rs
-msgid "Enabled"
-msgstr ""
-
-#: src/main.rs
-msgid "Enable or disable additional repositories"
-msgstr ""
-
-#: src/main.rs
-msgid "Enable or disable repositories"
-msgstr ""
-
-#: src/main.rs
-msgid "Enter a repository name and server URL"
-msgstr ""
-
-#: src/main.rs
-msgid "Error"
-msgstr ""
-
-#: src/main.rs
-msgid "Fetch"
-msgstr ""
-
-#: src/main.rs
-msgid "Fetch Failed"
-msgstr ""
-
-#: src/main.rs
-msgid "Fetching mirrors..."
-msgstr ""
-
-#: src/main.rs
-msgid "IPv4"
-msgstr ""
-
-#: src/main.rs
-msgid "IPv6"
-msgstr ""
-
-#: src/main.rs
-msgid "IP Version"
-msgstr ""
-
-#: src/main.rs
-msgid "Iran Blackout"
-msgstr ""
-
-#: src/main.rs
-msgid "Iran Blackout Added"
-msgstr ""
-
-#: src/main.rs
-msgid "Mirror Filters"
-msgstr ""
-
-#: src/main.rs
-msgid "Mirror configuration copied to clipboard"
-msgstr ""
-
-#: src/main.rs
-msgid "Mirrorlist backup created successfully"
-msgstr ""
-
-#: src/main.rs
-msgid "Mirrorlist saved and repositories synced successfully"
-msgstr ""
-
-#: src/main.rs
-msgid "No IP Versions"
-msgstr ""
-
-#: src/main.rs
-msgid "No Mirrors Loaded"
-msgstr ""
-
-#: src/main.rs
-msgid "No mirrors configured yet"
-msgstr ""
-
-#: src/main.rs
-msgid "No Protocols"
-msgstr ""
-
-#: src/main.rs
-msgid "Not tested"
-msgstr ""
-
-#: src/main.rs
-msgid "Nothing to Share"
-msgstr ""
-
-#: src/main.rs
-msgid "OK"
-msgstr ""
-
-#: src/main.rs
-msgid "Package cache cleaned successfully"
-msgstr ""
-
-#: src/main.rs
-msgid "Pacman Settings"
-msgstr ""
-
-#: src/main.rs
+#: crates/mirrorman-dev/src/main.rs:622 crates/mirrorman/src/dialogs.rs:475
 msgid "Parch GNU/Linux Team"
 msgstr ""
 
-#: src/main.rs
-msgid "Parch Repository Manager"
+#: crates/mirrorman-dev/src/main.rs:624
+msgid "Developer package manager mirror manager for Parch Linux"
 msgstr ""
 
-#: src/main.rs
-msgid "Protocol"
+#: crates/mirrorman/src/dev_view.rs:41
+msgid "Test All"
 msgstr ""
 
-#: src/main.rs
-msgid "Ranking Error"
+#: crates/mirrorman/src/dev_view.rs:42
+msgid "Benchmark all installed package managers"
 msgstr ""
 
-#: src/main.rs
-msgid "Refresh Mirrors"
+#: crates/mirrorman/src/dev_view.rs:45
+msgid "Auto-Select"
 msgstr ""
 
-#: src/main.rs
-msgid "Removing old package files from cache..."
+#: crates/mirrorman/src/dev_view.rs:48
+msgid "Benchmark all installed tools and apply the fastest mirror for each"
 msgstr ""
 
-#: src/main.rs
-msgid "Repositories"
+#: crates/mirrorman/src/dev_view.rs:53
+msgid "Rescan Tools"
 msgstr ""
 
-#: src/main.rs
-msgid "Repository Added"
+#: crates/mirrorman/src/dev_view.rs:54
+msgid "Reset All to Official"
 msgstr ""
 
-#: src/main.rs
-msgid "Repository name (e.g. myrepo)"
+#: crates/mirrorman/src/dev_view.rs:57 crates/mirrorman/src/dev_view.rs:61
+#: crates/mirrorman/src/main.rs:318 crates/mirrorman/src/main.rs:322
+msgid "More Actions"
 msgstr ""
 
-#: src/main.rs
-msgid "Save mirrorlist and sync repositories"
+#: crates/mirrorman/src/dev_view.rs:116
+msgid "Testing..."
 msgstr ""
 
-#: src/main.rs
-msgid "Saving mirrorlist and refreshing package databases..."
+#: crates/mirrorman/src/dev_view.rs:148
+msgid "Developer mirror benchmark complete"
 msgstr ""
 
-#: src/main.rs
-msgid "Select at least one IP version"
+#: crates/mirrorman/src/dev_view.rs:173
+msgid "Auto-selecting..."
 msgstr ""
 
-#: src/main.rs
-msgid "Select at least one protocol"
+#: crates/mirrorman/src/dev_view.rs:218
+msgid "Rescanned installed developer tools"
 msgstr ""
 
-#: src/main.rs
-msgid "Server URL (e.g. https://mirror.example.com/archlinux/$repo/os/$arch)"
+#: crates/mirrorman/src/dev_view.rs:229
+msgid "Reset All Developer Mirrors?"
 msgstr ""
 
-#: src/main.rs
-msgid "Share"
-msgstr ""
-
-#: src/main.rs
-msgid "Show only synchronized mirrors"
-msgstr ""
-
-#: src/main.rs
-msgid "SigLevel"
-msgstr ""
-
-#: src/main.rs
-msgid "Sort by:"
-msgstr ""
-
-#: src/main.rs
-msgid "Speed"
-msgstr ""
-
-#: src/main.rs
-msgid "Success"
-msgstr ""
-
-#: src/main.rs
-msgid "Sync"
-msgstr ""
-
-#: src/main.rs
-msgid "Sync Failed"
-msgstr ""
-
-#: src/main.rs
-msgid "Syncing Repositories"
-msgstr ""
-
-#: src/main.rs
-msgid "Sync repositories to use it"
-msgstr ""
-
-#: src/main.rs
-msgid "Testing mirrors..."
-msgstr ""
-
-#: src/main.rs
-msgid "Test & Rank"
-msgstr ""
-
-#: src/main.rs
-msgid "Third-Party Repositories"
-msgstr ""
-
-#: src/main.rs
-msgid "This will update all system packages. Continue?"
-msgstr ""
-
-#: src/main.rs
-msgid "Total mirrors:"
-msgstr ""
-
-#: src/main.rs
-msgid "Unknown"
-msgstr ""
-
-#: src/main.rs
-msgid "Update"
-msgstr ""
-
-#: src/main.rs
-msgid "Update all system packages"
-msgstr ""
-
-#: src/main.rs
-msgid "Update System?"
-msgstr ""
-
-#: src/main.rs
-msgid "Up-to-date only"
-msgstr ""
-
-#: src/main.rs
+#: crates/mirrorman/src/dev_view.rs:231
 msgid ""
-"<p>Version 0.4 (2026)</p>\n"
-"<ul>\n"
-"<li>SigLevel dropdown in Add Repository dialog</li>\n"
-"<li>Mirrorlist backup with timestamp button</li>\n"
-"<li>Share/copy mirror configuration to clipboard</li>\n"
-"<li>BlackArch strap.sh SHA1 verification</li>\n"
-"<li>ArchLinuxCN keyring auto-install</li>\n"
-"<li>SigLevel support in custom and third-party repos</li>\n"
-"<li>Fixed dead Iranian mirrors removal</li>\n"
-"<li>Fixed third-party repo detection and toggle</li>\n"
-"<li>Fixed multilib Include lines on re-enable</li>\n"
-"<li>Updated Persian translations</li>\n"
-"</ul>"
+"This restores all installed package managers to their official upstream "
+"registries."
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Architecture"
+#: crates/mirrorman/src/dev_view.rs:234 crates/mirrorman/src/dev_view.rs:446
+#: crates/mirrorman/src/dialogs.rs:55 crates/mirrorman/src/dialogs.rs:318
+#: crates/mirrorman/src/main.rs:997 crates/mirrorman/src/main.rs:1221
+#: crates/mirrorman/src/mirrorlist_editor.rs:165
+#: crates/mirrorman/src/pacman_settings.rs:410
+#: crates/mirrorman/src/repos_view.rs:299
+msgid "Cancel"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "auto"
+#: crates/mirrorman/src/dev_view.rs:235
+msgid "Reset All"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Cache cleaning method"
+#: crates/mirrorman/src/dev_view.rs:258
+msgid "Restored official upstream mirrors"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Check for sufficient disk space before installing"
+#: crates/mirrorman/src/dev_view.rs:289
+msgid "No Developer Tools Detected"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "CheckSpace"
+#: crates/mirrorman/src/dev_view.rs:291
+msgid ""
+"Install pip, npm, cargo, go, gem, or composer to manage their mirrors here."
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "CleanMethod"
+#: crates/mirrorman/src/dev_view.rs:299
+msgid "Installed"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Display a candy cane progress bar"
+#: crates/mirrorman/src/dev_view.rs:307 crates/mirrorman/src/dev_view.rs:503
+msgid "Official default"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "HoldPkg"
+#: crates/mirrorman/src/dev_view.rs:344
+msgid "Not Installed"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "IgnorePkg"
+#: crates/mirrorman/src/dev_view.rs:372
+msgid "Add Custom"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "ILoveCandy"
+#: crates/mirrorman/src/dev_view.rs:375 crates/mirrorman/src/main.rs:293
+msgid "Test"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "KeepCurrent"
+#: crates/mirrorman/src/dev_view.rs:419
+msgid "Mirror test complete"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "KeepInstalled"
+#: crates/mirrorman/src/dev_view.rs:435 crates/mirrorman/src/main.rs:305
+#: crates/mirrorman/src/main.rs:986
+msgid "Add Custom Mirror"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "NoExtract"
+#: crates/mirrorman/src/dev_view.rs:440
+msgid "Mirror name (e.g. Company Proxy)"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "NoUpgrade"
+#: crates/mirrorman/src/dev_view.rs:442
+msgid "https://mirror.example.com/"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Number of parallel downloads (1-100)"
+#: crates/mirrorman/src/dev_view.rs:447 crates/mirrorman/src/main.rs:134
+#: crates/mirrorman/src/main.rs:998 crates/mirrorman/src/repos_view.rs:300
+msgid "Add"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Package Management"
+#: crates/mirrorman/src/dev_view.rs:464 crates/mirrorman/src/main.rs:1017
+msgid "Custom mirror added"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Pacman Options"
+#: crates/mirrorman/src/dev_view.rs:467 crates/mirrorman/src/main.rs:1019
+msgid "Invalid Mirror"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "ParallelDownloads"
+#: crates/mirrorman/src/dev_view.rs:497
+msgid "Configuration"
 msgstr ""
 
-#: src/pacman_settings.rs
+#: crates/mirrorman/src/dev_view.rs:502
+msgid "Current Mirror"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:509 crates/mirrorman/src/dev_view.rs:510
+msgid "Copy Mirror URL"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:516
+msgid "Mirror URL copied"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:524
+msgid "Config File"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:530 crates/mirrorman/src/dev_view.rs:531
+msgid "Copy File Path"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:537
+msgid "Config path copied"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:544
+msgid "Restore Official Upstream"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:545
+msgid "Revert to the default registry"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:547
+msgid "Restore"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:560
+msgid "Restored official mirror"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:562
+msgid "Reset Failed"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:571
+msgid "Mirrors"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:575
+msgid "Filter mirrors..."
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:636 crates/mirrorman/src/dev_view.rs:637
+msgid "Remove Custom Mirror"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:647
+msgid "Remove Failed"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:652
+msgid "Custom mirror removed"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:658
+msgid "Active"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:663
+msgid "Use"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:678
+msgid "Switch Failed"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:687
+msgid "No matching mirrors"
+msgstr ""
+
+#: crates/mirrorman/src/dev_view.rs:688
+msgid "Try a different search query"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:24 crates/mirrorman/src/dialogs.rs:45
+msgid "Mirrorlist Diff Preview"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:51
+msgid "Apply & Save"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:69
+msgid "Current Mirrorlist (/etc/pacman.d/mirrorlist)"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:77
+msgid "Proposed Mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:162
+msgid "Mirrorlist Templates"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:171 crates/mirrorman/src/dialogs.rs:314
+msgid "Save Profile"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:187
+msgid "Saved Profiles"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:213
+msgid "No Saved Profiles"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:215
+msgid "Save your active mirrorlist configuration to reuse it later."
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:228
+msgid "mirrors"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:231
+msgid "Load"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:266
+msgid "Loaded profile:"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:276
+msgid "Delete Profile"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:277
+msgid "Delete"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:289
+msgid "Deleted profile:"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:292
+msgid "Delete Failed"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:312
+msgid "Profile Name (e.g. Fast European Mirrors)"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:315
+msgid "Enter a name for this profile:"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:319
+#: crates/mirrorman/src/mirrorlist_editor.rs:43
+#: crates/mirrorman/src/pacman_settings.rs:406
 msgid "Save"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Settings saved successfully."
+#: crates/mirrorman/src/dialogs.rs:337
+msgid "Profile saved"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Space-separated files to protect from upgrade"
+#: crates/mirrorman/src/dialogs.rs:340
+#: crates/mirrorman/src/mirrorlist_editor.rs:212
+msgid "Save Failed"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Space-separated files to skip during extraction"
+#: crates/mirrorman/src/dialogs.rs:355
+msgid "Transaction History"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Space-separated packages to hold during upgrades"
+#: crates/mirrorman/src/dialogs.rs:365
+msgid "Search packages..."
 msgstr ""
 
-#: src/pacman_settings.rs
+#: crates/mirrorman/src/dialogs.rs:384
+msgid "Unable to Read Pacman Log"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:393
+msgid "No Transactions Found"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:394
+msgid ""
+"No package install, upgrade, or removal entries exist in /var/log/pacman.log "
+"yet."
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:402
+msgid "No Matching Transactions"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:403
+msgid "Try a different package name or action filter."
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:405 crates/mirrorman/src/mirror_view.rs:166
+msgid "Clear Search"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:472
+msgid "Parch Repository Manager"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:478
+msgid "Copyright 2026 Parch GNU/Linux Team"
+msgstr ""
+
+#: crates/mirrorman/src/dialogs.rs:481
+msgid ""
+"<p>Version 0.7.0</p><ul><li>Redesigned adaptive 3-view workspace (Mirrors, "
+"Repositories, Maintenance)</li><li>Fixed mirror sort order resetting after "
+"Test &amp; Rank (#3)</li><li>Replaced select-then-button mirror toggling "
+"with inline row switches</li><li>Added live mirror summary strip and "
+"semantic light/dark-safe latency pills</li><li>Added HTTP status validation "
+"for speed tests and separate availability latency</li><li>Refactored UI to "
+"typed async-channel events and modular Rust architecture</li><li>Hardened "
+"privileged helper backup, polkit actions, and auth-denial handling</"
+"li><li>Improved accessibility, empty states, diff highlighting, and i18n "
+"coverage</li></ul>"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:20
+msgid "Select Countries"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:25
+msgid "Done"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:52
+msgid "Mirror Filters"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:53
+msgid "Worldwide · HTTP/HTTPS · IPv4 · Synced"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:58 crates/mirrorman/src/main.rs:351
+msgid "Country"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:59 crates/mirrorman/src/filters.rs:139
+#: crates/mirrorman/src/filters.rs:164 crates/mirrorman/src/filters.rs:172
+#: crates/mirrorman/src/filters.rs:179 crates/mirrorman/src/filters.rs:203
+#: crates/mirrorman/src/filters.rs:206 crates/mirrorman/src/filters.rs:209
+msgid "Worldwide"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:71
+msgid "Protocol"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:83
+msgid "IP Version"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:94
+msgid "Up-to-date only"
+msgstr ""
+
+#: crates/mirrorman/src/filters.rs:95
+msgid "Show only mirrors synced within the last 24 hours"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:68 crates/mirrorman/src/mirror_view.rs:54
+msgid "No Mirrors Found"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:70
+msgid ""
+"Try allowing more protocols, countries, or turning off 'Up-to-date only'."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:76 crates/mirrorman/src/main.rs:246
+#: crates/mirrorman/src/main.rs:392 crates/mirrorman/src/main.rs:506
+msgid "Find Mirrors"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:78
+msgid ""
+"Choose filters above and click 'Get Mirrors' to discover Arch Linux mirrors."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:129 crates/mirrorman/src/main.rs:151
+msgid "Added"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:164 crates/mirrorman/src/mirror_view.rs:163
+msgid "No Matches"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:165
+msgid "Try a different search query."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:175 crates/mirrorman/src/main.rs:231
+#: crates/mirrorman/src/main.rs:275
+msgid "MirrorMan"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:245 crates/mirrorman/src/main.rs:282
+#: crates/mirrorman/src/main.rs:290 crates/mirrorman/src/main.rs:502
+msgid "Active Mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:247
+msgid "Developer"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:248 crates/mirrorman/src/main.rs:514
+#: crates/mirrorman/src/repos_view.rs:32
+msgid "Repositories"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:249 crates/mirrorman/src/main.rs:454
+#: crates/mirrorman/src/main.rs:518
+msgid "Maintenance"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:268
+msgid "Templates"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:269
+msgid "History"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:270
+msgid "About"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:294
+msgid "Benchmark active mirrors and rank by latency"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:298
+msgid "Sync"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:300
+msgid "Preview diff, save mirrorlist, and sync pacman"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:306
+msgid "Best Setup"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:307
+msgid "Check Availability"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:308
+msgid "Edit Raw Text"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:309
+msgid "Reload from Disk"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:310
+#: crates/mirrorman/src/mirrorlist_editor.rs:39
+#: crates/mirrorman/src/mirrorlist_editor.rs:40
+msgid "Copy Mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:312
+msgid "Enable All"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:313
+msgid "Disable All"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:343
+msgid "Filter active mirrors..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:349
+msgid "Speed"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:350
+msgid "Health"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:352
+msgid "Age"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:353
+msgid "Reliability"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:357
+msgid "Sort mirrors by"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:395
+msgid "Get Mirrors"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:397
+msgid "Fetch fresh Arch Linux mirrors (Ctrl+R)"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:400
+msgid "Add Iranian"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:401
+msgid "Add curated Iranian mirrors to your active list"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:413
+msgid "Filter discovered mirrors..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:461
+msgid "System Actions"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:462
+msgid "Common pacman maintenance tasks"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:465
+msgid "Backup Mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:466
+msgid "Save a timestamped copy under /etc/pacman.d/"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:467
+msgid "Backup"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:473
+msgid "Clean Package Cache"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:474
+msgid "Remove uninstalled package archives"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:475
+msgid "Clean Cache"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:481
+msgid "Update System"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:482
+msgid "Run pacman -Syu in a terminal"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:483 crates/mirrorman/src/main.rs:1222
+msgid "Open Terminal"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:715
+msgid "Fetch Failed"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:744
+msgid "Speed test stopped"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:746
+msgid "Speed test complete"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:761
+msgid "Availability check complete"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:784
+msgid "Repository Update Failed"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:799
+msgid "Added repository:"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:808
+msgid "Removed repository:"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:812
+msgid "Error"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:836
+msgid "No Protocols"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:836
+msgid "Select at least one protocol"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:848
+msgid "No IP Versions"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:848
+msgid "Select at least one IP version"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:860
+msgid "Fetching..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:898
+msgid "Added Iranian mirrors"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:900
+msgid "Iranian mirrors are already active"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:987
+msgid "Enter a pacman mirror base URL (with or without /$repo/os/$arch)."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:991
+msgid "https://mirror.example.com/archlinux/"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:993
+msgid "Country (optional, default: Custom)"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1045
+msgid "Best Setup Applied"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1048
+msgid "Selected top mirrors across countries:"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1070
+msgid "Checking availability..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1110
+#: crates/mirrorman/src/mirrorlist_editor.rs:110
+msgid "Reloaded /etc/pacman.d/mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1122
+msgid "No mirrors configured yet"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1128
+#: crates/mirrorman/src/mirrorlist_editor.rs:140
+msgid "Mirrorlist copied to clipboard"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1173
+msgid "Saving and syncing..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1175
+msgid "Syncing Repositories"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1176
+msgid "Saving mirrorlist and refreshing package databases..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1204
+msgid "Mirrorlist saved and synced"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1205
+msgid "Sync Failed"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1218
+msgid "Update System?"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1219
+msgid "This will open a terminal and run pacman -Syu."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1242
+msgid "Cleaning cache..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1253
+msgid "Package cache cleaned"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1254
+msgid "Cache Clean Failed"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1270
+msgid "Creating backup..."
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1281
+msgid "Backup created:"
+msgstr ""
+
+#: crates/mirrorman/src/main.rs:1282
+msgid "Backup Failed"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:16
+#: crates/mirrorman/src/mirrorlist_editor.rs:24
+msgid "Edit Raw Mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:30
+msgid "Reload from disk"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:31
+msgid "Reload mirrorlist"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:34
+msgid "Restore Backup"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:35
+msgid "Load /etc/pacman.d/mirrorlist.backup"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:120
+msgid "Backup loaded; click Save to apply"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:125
+msgid "No Backup Found"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:126
+msgid "No backup file found at /etc/pacman.d/mirrorlist.backup."
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:160
+msgid "Save Empty Mirrorlist?"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:162
+msgid ""
+"No active 'Server =' lines were found. Saving this could break pacman "
+"downloads."
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:166
+msgid "Save Anyway"
+msgstr ""
+
+#: crates/mirrorman/src/mirrorlist_editor.rs:209
+msgid "Mirrorlist saved"
+msgstr ""
+
+#: crates/mirrorman/src/mirror_view.rs:56
+msgid ""
+"No mirrors matched your filters. Try allowing more protocols, countries, or "
+"turning off 'Up-to-date only'."
+msgstr ""
+
+#: crates/mirrorman/src/mirror_view.rs:62
+msgid "No Mirrors Loaded"
+msgstr ""
+
+#: crates/mirrorman/src/mirror_view.rs:63
+msgid "Refresh to download the latest Arch Linux mirror list."
+msgstr ""
+
+#: crates/mirrorman/src/mirror_view.rs:142
+#: crates/mirrorman/src/repos_view.rs:75 crates/mirrorman/src/repos_view.rs:96
+#: crates/mirrorman/src/repos_view.rs:252
+msgid "Enable"
+msgstr ""
+
+#: crates/mirrorman/src/mirror_view.rs:164
+msgid "Try a different search term."
+msgstr ""
+
+#: crates/mirrorman/src/mirror_view.rs:181
+msgid "Show All"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:113
+#: crates/mirrorman/src/pacman_settings.rs:401
+msgid "Pacman Options"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:115
+msgid ""
+"Edit /etc/pacman.conf options. Changes are backed up automatically by "
+"mirrorman-helper."
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:122
+#: crates/mirrorman/src/pacman_settings.rs:439
+msgid "IgnorePkg"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:123
+#: crates/mirrorman/src/pacman_settings.rs:440
 msgid "Space-separated packages to ignore during upgrades"
 msgstr ""
 
-#: src/pacman_settings.rs
-msgid "Space-separated packages to sync first"
+#: crates/mirrorman/src/pacman_settings.rs:133
+#: crates/mirrorman/src/pacman_settings.rs:447
+msgid "HoldPkg"
 msgstr ""
 
-#: src/pacman_settings.rs
+#: crates/mirrorman/src/pacman_settings.rs:134
+#: crates/mirrorman/src/pacman_settings.rs:448
+msgid "Space-separated packages to hold during upgrades"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:144
+#: crates/mirrorman/src/pacman_settings.rs:455
+msgid "NoUpgrade"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:145
+#: crates/mirrorman/src/pacman_settings.rs:456
+msgid "Space-separated files to protect from upgrade"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:155
+#: crates/mirrorman/src/pacman_settings.rs:463
+msgid "NoExtract"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:156
+#: crates/mirrorman/src/pacman_settings.rs:464
+msgid "Space-separated files to skip during extraction"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:166
+#: crates/mirrorman/src/pacman_settings.rs:471
 msgid "SyncFirst"
 msgstr ""
 
-#: src/pacman_settings.rs
+#: crates/mirrorman/src/pacman_settings.rs:167
+#: crates/mirrorman/src/pacman_settings.rs:472
+msgid "Space-separated packages to sync first"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:177
+#: crates/mirrorman/src/pacman_settings.rs:479
+msgid "CheckSpace"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:178
+#: crates/mirrorman/src/pacman_settings.rs:480
+msgid "Check for sufficient disk space before installing"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:187
+#: crates/mirrorman/src/pacman_settings.rs:489
+msgid "ILoveCandy"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:188
+#: crates/mirrorman/src/pacman_settings.rs:490
+msgid "Display a candy cane progress bar"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:197
+#: crates/mirrorman/src/pacman_settings.rs:499
+msgid "ParallelDownloads"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:198
+#: crates/mirrorman/src/pacman_settings.rs:500
+msgid "Number of parallel downloads (1-100)"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:206
+#: crates/mirrorman/src/pacman_settings.rs:507
+msgid "CleanMethod"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:207
+#: crates/mirrorman/src/pacman_settings.rs:508
+msgid "Cache cleaning method"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:208
+#: crates/mirrorman/src/pacman_settings.rs:509
+msgid "KeepInstalled"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:208
+#: crates/mirrorman/src/pacman_settings.rs:509
+msgid "KeepCurrent"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:218
+#: crates/mirrorman/src/pacman_settings.rs:519
+msgid "Architecture"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:219
+#: crates/mirrorman/src/pacman_settings.rs:520
 msgid "System architecture"
 msgstr ""
 
-#: src/pacman_settings.rs
+#: crates/mirrorman/src/pacman_settings.rs:220
+#: crates/mirrorman/src/pacman_settings.rs:521
+msgid "auto"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:220
+#: crates/mirrorman/src/pacman_settings.rs:521
 msgid "x86_64"
 msgstr ""
 
-#: src/pacman_settings.rs
+#: crates/mirrorman/src/pacman_settings.rs:220
+#: crates/mirrorman/src/pacman_settings.rs:521
 msgid "x86_64_v3"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:230
+#: crates/mirrorman/src/pacman_settings.rs:531
+msgid "Scheduled Refresh"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:232
+#: crates/mirrorman/src/pacman_settings.rs:533
+msgid "Run mirrorman-refresh.timer in the background via systemd"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:237
+#: crates/mirrorman/src/pacman_settings.rs:538
+msgid "Enable Background Timer"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:238
+#: crates/mirrorman/src/pacman_settings.rs:539
+msgid "Checking timer status..."
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:247
+msgid "Save Pacman Settings"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:271
+#: crates/mirrorman/src/pacman_settings.rs:564
+msgid "Timer is currently active (daily)"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:273
+#: crates/mirrorman/src/pacman_settings.rs:566
+msgid "Timer is currently inactive"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:285
+msgid "Saving..."
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:377
+#: crates/mirrorman/src/pacman_settings.rs:670
+msgid "Settings saved; timer update failed"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:380
+#: crates/mirrorman/src/pacman_settings.rs:673
+msgid "Pacman settings saved"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:384
+#: crates/mirrorman/src/pacman_settings.rs:677
+msgid "Failed to Save Settings"
+msgstr ""
+
+#: crates/mirrorman/src/pacman_settings.rs:433
+msgid "Package Management"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:33
+msgid "Manage standard, third-party, and custom pacman repositories"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:35 crates/mirrorman/src/repos_view.rs:266
+msgid "Add Repository"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:44
+msgid "Standard Repositories"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:45
+msgid "Core Arch/Parch package repositories"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:49
+msgid "Third-Party Repositories"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:51
+msgid "Enabling these imports their keyring and configures pacman.conf"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:56
+msgid "Custom Repositories"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:58
+msgid "User-defined repositories loaded from /etc/pacman.conf"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:89
+msgid "Chaotic-AUR"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:89
+msgid "BlackArch"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:89
+msgid "ArchLinuxCN"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:172
+msgid "Updating repository..."
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:213
+msgid "Custom repository"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:219
+msgid "Remove Repository"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:220
+msgid "Remove"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:227
+msgid "Removing repository..."
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:267
+msgid "Enter a repository name and server URL"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:272
+msgid "Repository name (e.g. myrepo)"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:275
+msgid "Server URL (e.g. https://mirror.example.com/$repo/os/$arch)"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:278
+msgid "SigLevel"
+msgstr ""
+
+#: crates/mirrorman/src/repos_view.rs:308
+msgid "Adding repository..."
+msgstr ""
+
+#: crates/mirrorman/src/state.rs:106 crates/mirrorman/src/state.rs:107
+msgid "Stop Test"
+msgstr ""
+
+#: crates/mirrorman/src/state.rs:219 crates/mirrorman/src/state.rs:226
+msgid "OK"
 msgstr ""

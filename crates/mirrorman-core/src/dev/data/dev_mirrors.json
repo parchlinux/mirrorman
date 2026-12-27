@@ -44,6 +44,98 @@
       "official": false,
       "ping_url": "https://mirrors.ustc.edu.cn/pypi/simple/",
       "trusted_host": "mirrors.ustc.edu.cn"
+    },
+    {
+      "name": "Aliyun",
+      "url": "https://mirrors.aliyun.com/pypi/simple",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.aliyun.com/pypi/simple/",
+      "trusted_host": "mirrors.aliyun.com"
+    },
+    {
+      "name": "Tencent Cloud",
+      "url": "https://mirrors.cloud.tencent.com/pypi/simple",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.cloud.tencent.com/pypi/simple/",
+      "trusted_host": "mirrors.cloud.tencent.com"
+    },
+    {
+      "name": "Huawei Cloud",
+      "url": "https://repo.huaweicloud.com/repository/pypi/simple",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://repo.huaweicloud.com/repository/pypi/simple/",
+      "trusted_host": "repo.huaweicloud.com"
+    },
+    {
+      "name": "SJTU",
+      "url": "https://mirror.sjtu.edu.cn/pypi/web/simple",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirror.sjtu.edu.cn/pypi/web/simple/",
+      "trusted_host": "mirror.sjtu.edu.cn"
+    }
+  ],
+  "uv": [
+    {
+      "name": "Official PyPI",
+      "url": "https://pypi.org/simple",
+      "country": "Global",
+      "country_code": "GL",
+      "official": true,
+      "ping_url": "https://pypi.org/simple/",
+      "trusted_host": null
+    },
+    {
+      "name": "Liara (Mirava)",
+      "url": "https://package-mirror.liara.ir/repository/pypi/simple",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://package-mirror.liara.ir/repository/pypi/simple/",
+      "trusted_host": null
+    },
+    {
+      "name": "Runflare (Mirava)",
+      "url": "https://mirror-pypi.runflare.com/simple/",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://mirror-pypi.runflare.com/simple/",
+      "trusted_host": null
+    },
+    {
+      "name": "Tsinghua TUNA",
+      "url": "https://pypi.tuna.tsinghua.edu.cn/simple",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://pypi.tuna.tsinghua.edu.cn/simple/",
+      "trusted_host": null
+    },
+    {
+      "name": "USTC",
+      "url": "https://mirrors.ustc.edu.cn/pypi/simple",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.ustc.edu.cn/pypi/simple/",
+      "trusted_host": null
+    },
+    {
+      "name": "Aliyun",
+      "url": "https://mirrors.aliyun.com/pypi/simple",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.aliyun.com/pypi/simple/",
+      "trusted_host": null
     }
   ],
   "npm": [
@@ -53,6 +145,127 @@
       "country": "Global",
       "country_code": "GL",
       "official": true,
+      "ping_url": "https://registry.npmjs.org/",
+      "trusted_host": null
+    },
+    {
+      "name": "Official Yarn",
+      "url": "https://registry.yarnpkg.com/",
+      "country": "Global",
+      "country_code": "GL",
+      "official": false,
+      "ping_url": "https://registry.yarnpkg.com/",
+      "trusted_host": null
+    },
+    {
+      "name": "Liara (Mirava)",
+      "url": "https://package-mirror.liara.ir/repository/npm/",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://package-mirror.liara.ir/repository/npm/",
+      "trusted_host": null
+    },
+    {
+      "name": "Runflare (Mirava)",
+      "url": "https://mirror-npm.runflare.com/",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://mirror-npm.runflare.com/",
+      "trusted_host": null
+    },
+    {
+      "name": "NpmMirror (Taobao)",
+      "url": "https://registry.npmmirror.com/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://registry.npmmirror.com/",
+      "trusted_host": null
+    },
+    {
+      "name": "Tencent Cloud",
+      "url": "https://mirrors.cloud.tencent.com/npm/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.cloud.tencent.com/npm/",
+      "trusted_host": null
+    },
+    {
+      "name": "Huawei Cloud",
+      "url": "https://repo.huaweicloud.com/repository/npm/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://repo.huaweicloud.com/repository/npm/",
+      "trusted_host": null
+    }
+  ],
+  "pnpm": [
+    {
+      "name": "Official npmjs",
+      "url": "https://registry.npmjs.org/",
+      "country": "Global",
+      "country_code": "GL",
+      "official": true,
+      "ping_url": "https://registry.npmjs.org/",
+      "trusted_host": null
+    },
+    {
+      "name": "Liara (Mirava)",
+      "url": "https://package-mirror.liara.ir/repository/npm/",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://package-mirror.liara.ir/repository/npm/",
+      "trusted_host": null
+    },
+    {
+      "name": "Runflare (Mirava)",
+      "url": "https://mirror-npm.runflare.com/",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://mirror-npm.runflare.com/",
+      "trusted_host": null
+    },
+    {
+      "name": "NpmMirror (Taobao)",
+      "url": "https://registry.npmmirror.com/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://registry.npmmirror.com/",
+      "trusted_host": null
+    },
+    {
+      "name": "Tencent Cloud",
+      "url": "https://mirrors.cloud.tencent.com/npm/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.cloud.tencent.com/npm/",
+      "trusted_host": null
+    }
+  ],
+  "yarn": [
+    {
+      "name": "Official Yarn",
+      "url": "https://registry.yarnpkg.com/",
+      "country": "Global",
+      "country_code": "GL",
+      "official": true,
+      "ping_url": "https://registry.yarnpkg.com/",
+      "trusted_host": null
+    },
+    {
+      "name": "Official npmjs",
+      "url": "https://registry.npmjs.org/",
+      "country": "Global",
+      "country_code": "GL",
+      "official": false,
       "ping_url": "https://registry.npmjs.org/",
       "trusted_host": null
     },
@@ -75,12 +288,12 @@
       "trusted_host": null
     },
     {
-      "name": "Official Yarn",
-      "url": "https://registry.yarnpkg.com/",
-      "country": "Global",
-      "country_code": "GL",
+      "name": "Tencent Cloud",
+      "url": "https://mirrors.cloud.tencent.com/npm/",
+      "country": "China",
+      "country_code": "CN",
       "official": false,
-      "ping_url": "https://registry.yarnpkg.com/",
+      "ping_url": "https://mirrors.cloud.tencent.com/npm/",
       "trusted_host": null
     }
   ],
@@ -120,6 +333,24 @@
       "official": false,
       "ping_url": "https://mirrors.sjtug.sjtu.edu.cn/crates.io-index/config.json",
       "trusted_host": null
+    },
+    {
+      "name": "RsProxy (ByteDance)",
+      "url": "sparse+https://rsproxy.cn/index/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://rsproxy.cn/index/config.json",
+      "trusted_host": null
+    },
+    {
+      "name": "Aliyun",
+      "url": "sparse+https://mirrors.aliyun.com/crates.io-index/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.aliyun.com/crates.io-index/config.json",
+      "trusted_host": null
     }
   ],
   "go": [
@@ -158,6 +389,24 @@
       "official": false,
       "ping_url": "https://goproxy.io/",
       "trusted_host": null
+    },
+    {
+      "name": "Aliyun",
+      "url": "https://mirrors.aliyun.com/goproxy/,direct",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.aliyun.com/goproxy/",
+      "trusted_host": null
+    },
+    {
+      "name": "Tencent Cloud",
+      "url": "https://mirrors.cloud.tencent.com/go/,direct",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.cloud.tencent.com/go/",
+      "trusted_host": null
     }
   ],
   "gem": [
@@ -177,6 +426,33 @@
       "country_code": "CN",
       "official": false,
       "ping_url": "https://gems.ruby-china.com",
+      "trusted_host": null
+    },
+    {
+      "name": "Tsinghua TUNA",
+      "url": "https://mirrors.tuna.tsinghua.edu.cn/rubygems/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.tuna.tsinghua.edu.cn/rubygems/",
+      "trusted_host": null
+    },
+    {
+      "name": "USTC",
+      "url": "https://mirrors.ustc.edu.cn/rubygems/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.ustc.edu.cn/rubygems/",
+      "trusted_host": null
+    },
+    {
+      "name": "SJTU",
+      "url": "https://mirror.sjtu.edu.cn/rubygems/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirror.sjtu.edu.cn/rubygems/",
       "trusted_host": null
     }
   ],
@@ -206,6 +482,136 @@
       "country_code": "CN",
       "official": false,
       "ping_url": "https://mirrors.aliyun.com/composer/",
+      "trusted_host": null
+    },
+    {
+      "name": "Tencent Cloud",
+      "url": "https://mirrors.cloud.tencent.com/composer/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://mirrors.cloud.tencent.com/composer/",
+      "trusted_host": null
+    },
+    {
+      "name": "Huawei Cloud",
+      "url": "https://repo.huaweicloud.com/repository/php/",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://repo.huaweicloud.com/repository/php/",
+      "trusted_host": null
+    }
+  ],
+  "docker": [
+    {
+      "name": "Official Docker Hub",
+      "url": "https://registry-1.docker.io",
+      "country": "Global",
+      "country_code": "GL",
+      "official": true,
+      "ping_url": "https://registry-1.docker.io/v2/",
+      "trusted_host": null
+    },
+    {
+      "name": "ArvanCloud",
+      "url": "https://docker.arvancloud.ir",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://docker.arvancloud.ir",
+      "trusted_host": null
+    },
+    {
+      "name": "IranServer",
+      "url": "https://docker.iranserver.com",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://docker.iranserver.com",
+      "trusted_host": null
+    },
+    {
+      "name": "Runflare Mirror",
+      "url": "https://mirror-docker.runflare.com",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://mirror-docker.runflare.com",
+      "trusted_host": null
+    },
+    {
+      "name": "Google Mirror (US)",
+      "url": "https://mirror.gcr.io",
+      "country": "Global",
+      "country_code": "GL",
+      "official": false,
+      "ping_url": "https://mirror.gcr.io/v2/",
+      "trusted_host": null
+    },
+    {
+      "name": "DaoCloud",
+      "url": "https://docker.m.daocloud.io",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://docker.m.daocloud.io",
+      "trusted_host": null
+    }
+  ],
+  "podman": [
+    {
+      "name": "Official Docker Hub",
+      "url": "https://docker.io",
+      "country": "Global",
+      "country_code": "GL",
+      "official": true,
+      "ping_url": "https://registry-1.docker.io/v2/",
+      "trusted_host": null
+    },
+    {
+      "name": "ArvanCloud",
+      "url": "https://docker.arvancloud.ir",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://docker.arvancloud.ir",
+      "trusted_host": null
+    },
+    {
+      "name": "IranServer",
+      "url": "https://docker.iranserver.com",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://docker.iranserver.com",
+      "trusted_host": null
+    },
+    {
+      "name": "Runflare Mirror",
+      "url": "https://mirror-docker.runflare.com",
+      "country": "Iran",
+      "country_code": "IR",
+      "official": false,
+      "ping_url": "https://mirror-docker.runflare.com",
+      "trusted_host": null
+    },
+    {
+      "name": "Google Mirror (US)",
+      "url": "https://mirror.gcr.io",
+      "country": "Global",
+      "country_code": "GL",
+      "official": false,
+      "ping_url": "https://mirror.gcr.io/v2/",
+      "trusted_host": null
+    },
+    {
+      "name": "DaoCloud",
+      "url": "https://docker.m.daocloud.io",
+      "country": "China",
+      "country_code": "CN",
+      "official": false,
+      "ping_url": "https://docker.m.daocloud.io",
       "trusted_host": null
     }
   ]

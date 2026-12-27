@@ -1,7 +1,42 @@
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
+use std::io::Read;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum SortMode {
+    #[default]
+    Speed,
+    Health,
+    Country,
+    Age,
+    Reliability,
+}
+
+impl SortMode {
+    pub fn from_index(idx: u32) -> Self {
+        match idx {
+            0 => Self::Speed,
+            1 => Self::Health,
+            2 => Self::Country,
+            3 => Self::Age,
+            4 => Self::Reliability,
+            _ => Self::Speed,
+        }
+    }
+
+    pub fn to_index(self) -> u32 {
+        match self {
+            Self::Speed => 0,
+            Self::Health => 1,
+            Self::Country => 2,
+            Self::Age => 3,
+            Self::Reliability => 4,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Mirror {
@@ -10,6 +45,8 @@ pub struct Mirror {
     pub country_code: String,
     pub protocol: String,
     pub speed: Option<f64>,
+    #[serde(default)]
+    pub availability_latency: Option<f64>,
     pub last_sync: Option<String>,
     pub enabled: bool,
     pub ipv4: bool,
@@ -78,7 +115,7 @@ struct ApiMirror {
 }
 
 const API_URL: &str = "https://archlinux.org/mirrors/status/json/";
-const USER_AGENT: &str = "mirrorman/0.6.0";
+const USER_AGENT: &str = concat!("mirrorman/", env!("CARGO_PKG_VERSION"));
 const MIRRORLIST_FILE: &str = "/etc/pacman.d/mirrorlist";
 pub const MIRRORLIST_BACKUP: &str = "/etc/pacman.d/mirrorlist.backup";
 
@@ -230,6 +267,20 @@ impl MirrorManager {
         }
     }
 
+    pub fn load_cached_mirrors(
+        &mut self,
+        countries: &[String],
+        protocols: &[String],
+        ip_versions: &[String],
+        use_status: bool,
+    ) -> Result<(), String> {
+        let cached = load_status_cache().ok_or_else(|| "No cached mirror status".to_string())?;
+        if cached.raw_json.is_empty() {
+            return Err("Cached mirror status is empty".to_string());
+        }
+        self.parse_and_filter(&cached.raw_json, countries, protocols, ip_versions, use_status)
+    }
+
     pub fn fetch_mirrors(
         &mut self,
         countries: &[String],
@@ -238,8 +289,18 @@ impl MirrorManager {
         use_status: bool,
     ) -> Result<(), String> {
         let body = fetch_raw_api_status(false)?;
+        self.parse_and_filter(&body, countries, protocols, ip_versions, use_status)
+    }
 
-        let api: ApiResponse = serde_json::from_str(&body)
+    fn parse_and_filter(
+        &mut self,
+        body: &str,
+        countries: &[String],
+        protocols: &[String],
+        ip_versions: &[String],
+        use_status: bool,
+    ) -> Result<(), String> {
+        let api: ApiResponse = serde_json::from_str(body)
             .map_err(|e| format!("Failed to parse API response: {e}"))?;
 
         let mut countries_set = std::collections::BTreeSet::new();
@@ -289,6 +350,7 @@ impl MirrorManager {
                 country_code,
                 protocol,
                 speed: None,
+                availability_latency: None,
                 last_sync,
                 enabled: true,
                 ipv4: mirror_ipv4,
@@ -348,73 +410,107 @@ impl MirrorManager {
     }
 
     pub fn test_all_speeds_concurrent(mirrors: &mut [Mirror], max_workers: usize) {
+        let cancel = AtomicBool::new(false);
+        Self::test_speeds_with_progress(mirrors, max_workers, &cancel, |_, _| {});
+    }
+
+    /// Concurrent mirror speed test tuned for fast real-world response:
+    /// - short connect timeout (1.8s) so dead hosts fail quickly
+    /// - TCP_NODELAY and pooled keep-alive client
+    /// - reads up to 64 KiB of `core.db` to measure real throughput without
+    ///   downloading full databases from hundreds of mirrors
+    /// - supports cooperative cancellation and live progress callbacks
+    pub fn test_speeds_with_progress<F>(
+        mirrors: &mut [Mirror],
+        max_workers: usize,
+        cancel: &AtomicBool,
+        on_progress: F,
+    ) where
+        F: Fn(usize, usize) + Send + Sync,
+    {
         if mirrors.is_empty() {
             return;
         }
 
-        let num_workers = max_workers.max(1).min(mirrors.len());
-        let results: SpeedTestResults = Arc::new(Mutex::new(Vec::new()));
-        let queue: Arc<Mutex<Vec<(usize, String)>>> = Arc::new(Mutex::new(
-            mirrors
-                .iter()
-                .enumerate()
-                .filter(|(_, m)| {
-                    !m.url.is_empty()
-                        && (m.url.starts_with("http://") || m.url.starts_with("https://"))
-                })
-                .map(|(idx, m)| (idx, speed_test_url(&m.url)))
-                .collect(),
-        ));
+        let work: Vec<(usize, String)> = mirrors
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| {
+                !m.url.is_empty()
+                    && (m.url.starts_with("http://") || m.url.starts_with("https://"))
+            })
+            .map(|(idx, m)| (idx, speed_test_url(&m.url)))
+            .collect();
+
+        let total = work.len();
+        if total == 0 {
+            return;
+        }
+
+        let num_workers = max_workers.max(1).min(total);
+        let results: SpeedTestResults = Arc::new(Mutex::new(Vec::with_capacity(total)));
+        let queue = Arc::new(Mutex::new(work));
+        let done = Arc::new(AtomicUsize::new(0));
 
         let client = match reqwest::blocking::Client::builder()
             .user_agent(USER_AGENT)
-            .timeout(std::time::Duration::from_secs(5))
+            .connect_timeout(std::time::Duration::from_millis(1800))
+            .timeout(std::time::Duration::from_secs(4))
+            .tcp_nodelay(true)
+            .pool_max_idle_per_host(0)
             .build()
         {
             Ok(c) => Arc::new(c),
             Err(_) => return,
         };
 
-        let mut handles = Vec::with_capacity(num_workers);
-        for _ in 0..num_workers {
-            let queue = Arc::clone(&queue);
-            let results = Arc::clone(&results);
-            let client = Arc::clone(&client);
+        std::thread::scope(|s| {
+            for _ in 0..num_workers {
+                let queue = Arc::clone(&queue);
+                let results = Arc::clone(&results);
+                let client = Arc::clone(&client);
+                let done = Arc::clone(&done);
+                let on_progress = &on_progress;
 
-            let handle = std::thread::spawn(move || loop {
-                let item = {
-                    let mut q = queue.lock().unwrap_or_else(|e| e.into_inner());
-                    q.pop()
-                };
-                let (idx, test_url) = match item {
-                    Some(val) => val,
-                    None => break,
-                };
+                s.spawn(move || {
+                    let mut buf = [0u8; 8192];
+                    loop {
+                        if cancel.load(Ordering::Relaxed) {
+                            break;
+                        }
+                        let item = {
+                            let mut q = queue.lock().unwrap_or_else(|e| e.into_inner());
+                            q.pop()
+                        };
+                        let Some((idx, test_url)) = item else {
+                            break;
+                        };
 
-                let start = Instant::now();
-                match client.get(&test_url).send() {
-                    Ok(resp) => {
-                        let _ = resp.bytes();
-                        let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+                        let start = Instant::now();
+                        let sample = match client.get(&test_url).send() {
+                            Ok(resp) if resp.status().is_success() => {
+                                let mut reader = resp.take(65_536);
+                                while let Ok(n) = reader.read(&mut buf) {
+                                    if n == 0 || cancel.load(Ordering::Relaxed) {
+                                        break;
+                                    }
+                                }
+                                Some(start.elapsed().as_secs_f64() * 1000.0)
+                            }
+                            Ok(_) | Err(_) => None,
+                        };
+
                         results
                             .lock()
                             .unwrap_or_else(|e| e.into_inner())
-                            .push((idx, Some(elapsed)));
-                    }
-                    Err(_) => {
-                        results
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner())
-                            .push((idx, None));
-                    }
-                }
-            });
-            handles.push(handle);
-        }
+                            .push((idx, sample));
 
-        for h in handles {
-            let _ = h.join();
-        }
+                        let completed = done.fetch_add(1, Ordering::Relaxed) + 1;
+                        on_progress(completed, total);
+                    }
+                });
+            }
+        });
 
         let final_results = results.lock().unwrap_or_else(|e| e.into_inner());
         for &(idx, speed) in final_results.iter() {
@@ -445,7 +541,10 @@ impl MirrorManager {
 
         let client = match reqwest::blocking::Client::builder()
             .user_agent(USER_AGENT)
-            .timeout(std::time::Duration::from_secs(10))
+            .connect_timeout(std::time::Duration::from_millis(1500))
+            .timeout(std::time::Duration::from_secs(3))
+            .tcp_nodelay(true)
+            .pool_max_idle_per_host(0)
             .build()
         {
             Ok(c) => Arc::new(c),
@@ -500,19 +599,79 @@ impl MirrorManager {
         }
 
         let final_results = results.lock().unwrap_or_else(|e| e.into_inner());
-        for &(idx, speed) in final_results.iter() {
+        for &(idx, latency) in final_results.iter() {
             if idx < mirrors.len() {
-                mirrors[idx].speed = speed;
-                if speed.is_none() {
+                mirrors[idx].availability_latency = latency;
+                if latency.is_none() {
                     mirrors[idx].enabled = false;
                 }
             }
         }
     }
 
-    pub fn add_iran_mirrors(&mut self) {
+    pub fn add_custom_mirror(&mut self, raw_url: &str, country: &str) -> Result<Mirror, String> {
+        let trimmed = raw_url.trim();
+        if !(trimmed.starts_with("http://") || trimmed.starts_with("https://")) {
+            return Err("Mirror URL must start with http:// or https://".to_string());
+        }
+        if trimmed.chars().any(char::is_whitespace) {
+            return Err("Mirror URL cannot contain whitespace".to_string());
+        }
+        let base = trimmed
+            .trim_end_matches("/$repo/os/$arch")
+            .trim_end_matches("$repo/os/$arch")
+            .trim_end_matches('/')
+            .to_string();
+        if self
+            .mirrors
+            .iter()
+            .any(|m| m.url.trim_end_matches('/') == base)
+        {
+            return Err("This mirror URL is already in the active list".to_string());
+        }
+        let protocol = if base.starts_with("https://") {
+            "https"
+        } else {
+            "http"
+        }
+        .to_string();
+        let country_name = if country.trim().is_empty() {
+            "Custom".to_string()
+        } else {
+            country.trim().to_string()
+        };
+        let mirror = Mirror {
+            url: format!("{base}/"),
+            country: country_name,
+            country_code: String::new(),
+            protocol,
+            speed: None,
+            availability_latency: None,
+            last_sync: None,
+            enabled: true,
+            ipv4: true,
+            ipv6: false,
+            completion_pct: None,
+            score: None,
+            duration_avg: None,
+            duration_stddev: None,
+        };
+        self.mirrors.push(mirror.clone());
+        Ok(mirror)
+    }
+
+    pub fn add_iran_mirrors(&mut self) -> usize {
+        let mut added = 0;
         for mirror_url in IRANIAN_MIRRORS {
             let url = mirror_url.replace("$repo/os/$arch", "");
+            let normalized = url.trim_end_matches('/');
+            if self
+                .mirrors
+                .iter()
+                .any(|m| m.url.trim_end_matches('/') == normalized)
+            {
+                continue;
+            }
             let protocol = if mirror_url.starts_with("https") {
                 "https"
             } else {
@@ -524,6 +683,7 @@ impl MirrorManager {
                 country_code: "IR".to_string(),
                 protocol: protocol.to_string(),
                 speed: None,
+                availability_latency: None,
                 last_sync: None,
                 enabled: true,
                 ipv4: true,
@@ -533,6 +693,18 @@ impl MirrorManager {
                 duration_avg: None,
                 duration_stddev: None,
             });
+            added += 1;
+        }
+        added
+    }
+
+    pub fn sort_by(&mut self, mode: SortMode) {
+        match mode {
+            SortMode::Speed => self.sort_by_speed(),
+            SortMode::Health => self.sort_by_score(),
+            SortMode::Country => self.sort_by_country(),
+            SortMode::Age => self.sort_by_age(),
+            SortMode::Reliability => self.sort_by_reliability(),
         }
     }
 
@@ -641,6 +813,57 @@ impl MirrorManager {
         std::fs::read_to_string(MIRRORLIST_FILE).unwrap_or_default()
     }
 
+    /// Parses enabled `Server = ...` lines from `/etc/pacman.d/mirrorlist`.
+    /// Fast, offline, and gives users their real active mirrors immediately.
+    pub fn load_active_mirrorlist_entries() -> Vec<Mirror> {
+        let content = Self::read_current_mirrorlist();
+        content
+            .lines()
+            .filter_map(|line| {
+                let trimmed = line.trim();
+                let url_raw = trimmed.strip_prefix("Server =")?.trim();
+                let base = url_raw
+                    .trim_end_matches("/$repo/os/$arch")
+                    .trim_end_matches("$repo/os/$arch")
+                    .to_string();
+                if base.is_empty() {
+                    return None;
+                }
+                let protocol = if base.starts_with("https://") {
+                    "https"
+                } else {
+                    "http"
+                }
+                .to_string();
+                Some(Mirror {
+                    url: base,
+                    country: "Active".to_string(),
+                    country_code: String::new(),
+                    protocol,
+                    speed: None,
+                    availability_latency: None,
+                    last_sync: None,
+                    enabled: true,
+                    ipv4: true,
+                    ipv6: false,
+                    completion_pct: None,
+                    score: None,
+                    duration_avg: None,
+                    duration_stddev: None,
+                })
+            })
+            .collect()
+    }
+
+    /// Keeps only the top `max` mirrors ranked by Arch health score.
+    pub fn limit_top_by_score(&mut self, max: usize) {
+        if self.mirrors.len() <= max {
+            return;
+        }
+        self.sort_by_score();
+        self.mirrors.truncate(max);
+    }
+
     pub fn save_mirrorlist(&self) -> Result<(), String> {
         if MIRRORLIST_FILE != "/etc/pacman.d/mirrorlist" {
             return Err("Refusing to write: unexpected mirrorlist path".to_string());
@@ -691,6 +914,7 @@ mod tests {
                 country_code: "DE".to_string(),
                 protocol: "https".to_string(),
                 speed: Some(150.0),
+                availability_latency: None,
                 last_sync: None,
                 enabled: true,
                 ipv4: true,
@@ -706,6 +930,7 @@ mod tests {
                 country_code: "FR".to_string(),
                 protocol: "https".to_string(),
                 speed: Some(100.0),
+                availability_latency: None,
                 last_sync: None,
                 enabled: true,
                 ipv4: true,
@@ -732,6 +957,7 @@ mod tests {
                 country_code: "DE".to_string(),
                 protocol: "https".to_string(),
                 speed: Some(50.0),
+                availability_latency: None,
                 last_sync: None,
                 enabled: false,
                 ipv4: true,
@@ -747,6 +973,7 @@ mod tests {
                 country_code: "DE".to_string(),
                 protocol: "https".to_string(),
                 speed: Some(60.0),
+                availability_latency: None,
                 last_sync: None,
                 enabled: false,
                 ipv4: true,
@@ -762,6 +989,7 @@ mod tests {
                 country_code: "FR".to_string(),
                 protocol: "https".to_string(),
                 speed: Some(70.0),
+                availability_latency: None,
                 last_sync: None,
                 enabled: false,
                 ipv4: true,
@@ -788,6 +1016,7 @@ mod tests {
             country_code: "DE".to_string(),
             protocol: "https".to_string(),
             speed: Some(10.0),
+            availability_latency: None,
             last_sync: None,
             enabled: true,
             ipv4: true,
@@ -857,5 +1086,64 @@ mod tests {
         assert_eq!(loaded.raw_json, r#"{"urls":[]}"#);
 
         let _ = std::fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn test_add_iran_mirrors_deduplicates() {
+        let mut mgr = MirrorManager::new();
+        let first = mgr.add_iran_mirrors();
+        let second = mgr.add_iran_mirrors();
+        assert_eq!(first, 3);
+        assert_eq!(second, 0);
+        assert_eq!(mgr.mirrors.len(), 3);
+    }
+
+    #[test]
+    fn test_sort_mode_roundtrip_and_dispatch() {
+        for idx in 0..5 {
+            let mode = SortMode::from_index(idx);
+            assert_eq!(mode.to_index(), idx);
+        }
+        let mut mgr = MirrorManager::new();
+        mgr.mirrors = vec![
+            Mirror {
+                url: "https://b.example/".to_string(),
+                country: "Germany".to_string(),
+                country_code: "DE".to_string(),
+                protocol: "https".to_string(),
+                speed: Some(200.0),
+                availability_latency: None,
+                last_sync: None,
+                enabled: true,
+                ipv4: true,
+                ipv6: false,
+                completion_pct: Some(0.9),
+                score: Some(1.0),
+                duration_avg: None,
+                duration_stddev: None,
+            },
+            Mirror {
+                url: "https://a.example/".to_string(),
+                country: "Austria".to_string(),
+                country_code: "AT".to_string(),
+                protocol: "https".to_string(),
+                speed: Some(50.0),
+                availability_latency: None,
+                last_sync: None,
+                enabled: true,
+                ipv4: true,
+                ipv6: false,
+                completion_pct: Some(1.0),
+                score: Some(5.0),
+                duration_avg: None,
+                duration_stddev: None,
+            },
+        ];
+        mgr.sort_by(SortMode::Health);
+        assert_eq!(mgr.mirrors[0].url, "https://b.example/");
+        mgr.sort_by(SortMode::Speed);
+        assert_eq!(mgr.mirrors[0].url, "https://a.example/");
+        mgr.sort_by(SortMode::Country);
+        assert_eq!(mgr.mirrors[0].country, "Austria");
     }
 }

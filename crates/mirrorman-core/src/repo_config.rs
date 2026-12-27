@@ -51,7 +51,10 @@ impl RepoConfig {
             Ok(c) => c,
             Err(_) => return,
         };
+        self.load_pacman_conf_str(&content);
+    }
 
+    pub fn load_pacman_conf_str(&mut self, content: &str) {
         let repo_pattern = regex_lite::Regex::new(r"^\s*(#?)\s*\[([^\]]+)\]").expect("valid regex");
 
         for line in content.lines() {
@@ -60,8 +63,9 @@ impl RepoConfig {
                     .get(2)
                     .expect("regex capture group 2")
                     .as_str()
+                    .trim()
                     .to_string();
-                if repo_name == "options" {
+                if repo_name.is_empty() || repo_name == "options" {
                     continue;
                 }
                 let is_commented = caps.get(1).expect("regex capture group 1").as_str() == "#";
@@ -69,6 +73,17 @@ impl RepoConfig {
 
                 if self.repositories.contains_key(&repo_name) {
                     self.repositories.insert(repo_name, enabled);
+                } else if !self.standard_repos.contains(&repo_name)
+                    && !self.third_party_repos.contains(&repo_name)
+                {
+                    // Skip commented-out template headers that are known built-in repos.
+                    // Load any other section as a custom repository so it survives restarts.
+                    if !is_commented || line.trim().starts_with("#[") {
+                        self.repositories.insert(repo_name.clone(), enabled);
+                        if !self.custom_repos.contains(&repo_name) {
+                            self.custom_repos.push(repo_name);
+                        }
+                    }
                 }
             }
         }
@@ -103,8 +118,16 @@ impl RepoConfig {
         repo_url: &str,
         siglevel: &str,
     ) -> Result<(), String> {
-        if repo_name.is_empty() || repo_url.is_empty() {
-            return Err("Repository name and URL are required".to_string());
+        let repo_name = repo_name.trim();
+        let repo_url = repo_url.trim();
+        let siglevel = siglevel.trim();
+
+        validate_repo_name(repo_name)?;
+        if repo_url.is_empty() || repo_url.contains(['\n', '\r']) {
+            return Err("A valid repository URL is required".to_string());
+        }
+        if siglevel.contains(['\n', '\r']) {
+            return Err("Invalid SigLevel value".to_string());
         }
         if self.repositories.contains_key(repo_name) {
             return Err(format!("Repository already exists: '{repo_name}'"));
@@ -122,6 +145,39 @@ impl RepoConfig {
 
         self.repositories.insert(repo_name.to_string(), true);
         self.custom_repos.push(repo_name.to_string());
+        Ok(())
+    }
+
+    pub fn update_custom_repository(
+        &mut self,
+        repo_name: &str,
+        repo_url: &str,
+        siglevel: &str,
+    ) -> Result<(), String> {
+        if !self.custom_repos.iter().any(|r| r == repo_name) {
+            return Err(format!("'{repo_name}' is not a custom repository"));
+        }
+        let repo_url = repo_url.trim();
+        let siglevel = siglevel.trim();
+        if repo_url.is_empty() || repo_url.contains(['\n', '\r']) {
+            return Err("A valid repository URL is required".to_string());
+        }
+        if siglevel.contains(['\n', '\r']) {
+            return Err("Invalid SigLevel value".to_string());
+        }
+
+        let config_text = std::fs::read_to_string(self.pacman_conf)
+            .map_err(|e| format!("Failed to read pacman.conf: {e}"))?;
+
+        let without = remove_repo_text(&config_text, repo_name);
+        let sig_line = if siglevel.is_empty() {
+            String::new()
+        } else {
+            format!("SigLevel = {siglevel}\n")
+        };
+        let modified = format!("{without}\n[{repo_name}]\nServer = {repo_url}\n{sig_line}");
+        crate::helper_client::HelperClient::save_pacman_conf(&modified)?;
+        self.repositories.insert(repo_name.to_string(), true);
         Ok(())
     }
 
@@ -149,6 +205,27 @@ impl RepoConfig {
             _ => Err(format!("Unknown third-party repo: {repo_name}")),
         }
     }
+}
+
+pub fn validate_repo_name(name: &str) -> Result<(), String> {
+    if name.is_empty() {
+        return Err("Repository name is required".to_string());
+    }
+    if name == "options" {
+        return Err("Repository name cannot be 'options'".to_string());
+    }
+    if name.len() > 64 {
+        return Err("Repository name is too long (max 64 characters)".to_string());
+    }
+    if !name
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    {
+        return Err(
+            "Repository name may only contain letters, numbers, '-', '_', and '.'".to_string(),
+        );
+    }
+    Ok(())
 }
 
 fn toggle_repo_text(
@@ -470,5 +547,34 @@ mod tests {
         let result = remove_repo_text(config, "myrepo");
         assert!(!result.contains("[myrepo]"));
         assert!(result.contains("[core]\nInclude = /etc/pacman.d/mirrorlist"));
+    }
+
+    #[test]
+    fn load_custom_repos_from_conf() {
+        let mut cfg = RepoConfig {
+            pacman_conf: PACMAN_CONF,
+            standard_repos: vec!["core".to_string()],
+            third_party_repos: vec!["chaotic-aur".to_string()],
+            custom_repos: Vec::new(),
+            repositories: HashMap::from([
+                ("core".to_string(), false),
+                ("chaotic-aur".to_string(), false),
+            ]),
+        };
+        let conf = "[options]\nParallelDownloads = 5\n\n[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[mycustom]\nServer = https://example.com/$repo/os/$arch\n";
+        cfg.load_pacman_conf_str(conf);
+        assert_eq!(cfg.repositories.get("core"), Some(&true));
+        assert_eq!(cfg.repositories.get("mycustom"), Some(&true));
+        assert_eq!(cfg.custom_repos, vec!["mycustom"]);
+    }
+
+    #[test]
+    fn validate_repo_name_checks() {
+        assert!(validate_repo_name("my-repo_1.0").is_ok());
+        assert!(validate_repo_name("").is_err());
+        assert!(validate_repo_name("options").is_err());
+        assert!(validate_repo_name("bad name").is_err());
+        assert!(validate_repo_name("bad[name]").is_err());
+        assert!(validate_repo_name("bad:name").is_err());
     }
 }

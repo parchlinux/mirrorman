@@ -5,6 +5,38 @@ All notable changes to MirrorMan will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-27
+
+### Added
+- `SortMode` enum and `MirrorManager::sort_by()` to persist active sort order across fetch, speed test, and availability operations.
+- Separate `availability_latency` field on `Mirror` so HEAD availability probes no longer overwrite `core.db` download speeds.
+- `RepoConfig::load_pacman_conf_str()`, `validate_repo_name()`, and `update_custom_repository()` so custom repositories persist across restarts with inline remove support.
+- `log_viewer::read_pacman_log()` to distinguish unreadable logs from empty logs in Transaction History.
+- Inline per-row `gtk4::Switch` controls for mirrors keyed by URL, plus overflow `MenuButton` for bulk and utility actions.
+- Highlighted side-by-side mirrorlist diff preview with added/removed counts.
+- Contextual `adw::StatusPage` empty and error states across mirror list, search, and transaction history views.
+- Explicit accessible labels for icon-only buttons and switches, plus `i18n` initialization in `mirrorman-dev`.
+- Modular GUI architecture: `state.rs`, `mirror_view.rs`, `dialogs.rs`, `pacman_settings.rs`, and `main.rs`.
+
+### Fixed
+- **Issue #3**: Mirror sort order no longer resets to Speed after running Test & Rank.
+- Wrong mirror toggled when searching (eliminated filtered-index vs unfiltered-index mismatch).
+- `test_all_speeds_concurrent` now rejects non-2xx HTTP responses instead of timing error pages as fast mirrors.
+- `add_iran_mirrors` now deduplicates mirrors on repeated clicks.
+- `HelperClient` no longer falls back to `pkexec` when the D-Bus helper returns `AccessDenied` or explicit command errors (prevents double auth prompts).
+- `mirrorman-helper` now backs up `/etc/pacman.conf` to `/etc/pacman.conf.backup` before overwriting and enforces the `clean-cache` polkit action for `-Sc`.
+- `pacman_settings.rs` no longer blocks the GTK main thread with `systemctl`, no longer silently ignores save errors, and tests the real `PacmanConfig::from_str` parser.
+- `MirrorTemplate` now rejects path traversal and control characters in profile names; Templates dialog refreshes in-place with error feedback.
+- Hardcoded `USER_AGENT` version replaced with `env!("CARGO_PKG_VERSION")`.
+- Broken logo paths in `README.md` (`data/` -> `assets/data/`).
+- Removed dead Cancel button in Sync dialog, duplicate modal+toast on copy, conflicting window size calls, and `destructive-action` styling on Update System.
+
+### Changed
+- Replaced colon-delimited `mpsc` string IPC and 100ms polling with typed `async_channel::Sender<AppEvent>` and `glib::spawn_future_local`.
+- Network I/O for fetching mirrors no longer holds the `MirrorManager` mutex.
+- Full Libadwaita UI revamp: adaptive `NavigationSplitView` with dedicated **Mirrors**, **Repositories**, and **Maintenance** views, live mirror summary strip, and semantic light/dark-safe CSS pills.
+- Bumped workspace version to 0.7.0 across all crates, `PKGBUILD`, and metainfo.
+
 ## [0.6.0] - 2026-09-16
 
 ### Added

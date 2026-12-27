@@ -696,6 +696,7 @@ mod tests {
             country_code: "DE".to_string(),
             protocol: "https".to_string(),
             speed: Some(20.0),
+            availability_latency: None,
             last_sync: None,
             enabled,
             ipv4: true,
@@ -742,29 +743,5 @@ mod tests {
         mgr.mirrors = vec![sample_mirror(false)];
         let err = do_save(&mgr, false).unwrap_err();
         assert!(err.contains("No enabled mirrors"));
-    }
-
-    #[test]
-    fn test_dev_scan_succeeds() {
-        let res = execute_dev(DevCommand::Scan { json: false });
-        assert!(res.is_ok());
-    }
-
-    #[test]
-    fn test_dev_list_pip_succeeds() {
-        let res = execute_dev(DevCommand::List {
-            ecosystem: "pip".to_string(),
-            json: false,
-        });
-        assert!(res.is_ok());
-    }
-
-    #[test]
-    fn test_dev_list_unknown_fails() {
-        let res = execute_dev(DevCommand::List {
-            ecosystem: "unknown_pkg_mgr".to_string(),
-            json: false,
-        });
-        assert!(res.is_err());
     }
 }

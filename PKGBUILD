@@ -1,7 +1,7 @@
 # Maintainer: Parch GNU/Linux Team
 
 pkgname=mirrorman
-pkgver=0.6.0
+pkgver=0.7.0
 pkgrel=1
 pkgdesc="Pacman mirror and repository manager for Parch Linux"
 arch=('x86_64')
@@ -22,7 +22,7 @@ optdepends=(
 makedepends=('cargo' 'git' 'gettext')
 install=mirrorman.install
 source=(
-  "git+https://github.com/parchlinux/mirrorman.git#tag=v0.6.0"
+  "git+https://github.com/parchlinux/mirrorman.git#tag=v0.7.0"
 )
 sha256sums=('SKIP')
 
@@ -53,9 +53,6 @@ package() {
 
   install -Dm644 "assets/data/com.parchlinux.mirrorman.desktop" \
     "$pkgdir/usr/share/applications/com.parchlinux.mirrorman.desktop"
-
-  install -Dm644 "assets/data/com.parchlinux.mirrorman.dev.desktop" \
-    "$pkgdir/usr/share/applications/com.parchlinux.mirrorman.dev.desktop"
 
   install -Dm644 "assets/data/com.parchlinux.mirrorman.svg" \
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/com.parchlinux.mirrorman.svg"

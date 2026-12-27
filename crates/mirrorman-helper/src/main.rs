@@ -125,7 +125,12 @@ impl Helper {
                 "pacman.conf content too large".to_string(),
             ));
         }
-        fs::write("/etc/pacman.conf", content)
+        let conf_path = "/etc/pacman.conf";
+        let backup_path = "/etc/pacman.conf.backup";
+        if std::path::Path::new(conf_path).exists() {
+            let _ = fs::copy(conf_path, backup_path);
+        }
+        fs::write(conf_path, content)
             .map(|_| true)
             .map_err(|e| fdo::Error::Failed(format!("Failed to write pacman.conf: {e}")))
     }
@@ -136,7 +141,12 @@ impl Helper {
         #[zbus(connection)] conn: &Connection,
         #[zbus(header)] header: MessageHeader<'_>,
     ) -> fdo::Result<(bool, String, String)> {
-        require_auth(conn, &header, "com.parchlinux.mirrorman.sync-repos").await?;
+        let action = if args.first().map(String::as_str) == Some("-Sc") {
+            "com.parchlinux.mirrorman.clean-cache"
+        } else {
+            "com.parchlinux.mirrorman.sync-repos"
+        };
+        require_auth(conn, &header, action).await?;
         validate_pacman_args(&args).map_err(fdo::Error::AccessDenied)?;
         run_output("/usr/bin/pacman", &args)
     }

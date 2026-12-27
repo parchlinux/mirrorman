@@ -44,6 +44,20 @@
     <keyword>ranking</keyword>
   </keywords>
   <releases>
+    <release version="0.7.0" date="2026-12-27">
+      <description>
+        <p>Stability, architecture, and full UI revamp release:</p>
+        <ul>
+          <li>Redesigned adaptive 3-view workspace (Mirrors, Repositories, Maintenance)</li>
+          <li>Fixed mirror sort order resetting after Test &amp; Rank (#3)</li>
+          <li>Replaced select-then-button mirror toggling with inline row switches keyed by URL</li>
+          <li>Added live summary strip, HTTP status validation, and separate availability latency</li>
+          <li>Refactored main GUI into modular architecture with typed async-channel events</li>
+          <li>Hardened privileged helper backups, polkit actions, and auth-denial handling</li>
+          <li>Added empty/error states, accessibility labels, diff highlighting, and i18n for mirrorman-dev</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-09-16">
       <description>
         <p>Developer tools mirror management release:</p>

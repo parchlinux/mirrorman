@@ -48,12 +48,36 @@ impl MirrorTemplate {
         templates
     }
 
-    pub fn save(name: &str, mirrors: &[crate::mirror_manager::Mirror]) -> Result<(), String> {
-        if name.trim().is_empty() {
+    fn sanitize_filename(name: &str) -> Result<String, String> {
+        let trimmed = name.trim();
+        if trimmed.is_empty() {
             return Err("Template name cannot be empty".to_string());
         }
+        if trimmed.contains("..") || trimmed.starts_with('.') {
+            return Err("Template name cannot contain '..' or start with '.'".to_string());
+        }
+        if trimmed.contains(['/', '\\', '\0']) || trimmed.chars().any(char::is_control) {
+            return Err("Template name contains invalid path characters".to_string());
+        }
+        let cleaned: String = trimmed
+            .chars()
+            .map(|c| {
+                if c.is_alphanumeric() || matches!(c, '-' | '_') {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        if cleaned.trim_matches('_').is_empty() {
+            return Err("Template name must contain at least one letter or number".to_string());
+        }
+        Ok(format!("{cleaned}.json"))
+    }
+
+    pub fn save(name: &str, mirrors: &[crate::mirror_manager::Mirror]) -> Result<(), String> {
+        let safe_filename = Self::sanitize_filename(name)?;
         let mut dir = Self::get_templates_dir();
-        let safe_filename = format!("{}.json", name.trim().replace(['/', ' '], "_"));
         dir.push(safe_filename);
 
         let template_mirrors = mirrors
@@ -77,8 +101,8 @@ impl MirrorTemplate {
     }
 
     pub fn delete(name: &str) -> Result<(), String> {
+        let safe_filename = Self::sanitize_filename(name)?;
         let mut dir = Self::get_templates_dir();
-        let safe_filename = format!("{}.json", name.trim().replace(['/', ' '], "_"));
         dir.push(safe_filename);
         if dir.exists() {
             fs::remove_file(dir).map_err(|e| format!("Failed to delete template: {e}"))?;
@@ -92,31 +116,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_template_save_and_delete() {
-        let mirrors = vec![crate::mirror_manager::Mirror {
-            url: "https://test.mirror/".to_string(),
-            country: "Germany".to_string(),
-            country_code: "DE".to_string(),
-            protocol: "https".to_string(),
-            speed: Some(20.0),
-            last_sync: None,
-            enabled: true,
-            ipv4: true,
-            ipv6: false,
-            completion_pct: None,
-            score: None,
-            duration_avg: None,
-            duration_stddev: None,
-        }];
-
-        let test_name = "Test_Profile_UnitTest";
-        let res = MirrorTemplate::save(test_name, &mirrors);
-        assert!(res.is_ok());
-
-        let templates = MirrorTemplate::list_all();
-        assert!(templates.iter().any(|t| t.name == test_name));
-
-        let del_res = MirrorTemplate::delete(test_name);
-        assert!(del_res.is_ok());
+    fn test_sanitize_filename_rejects_traversal() {
+        assert!(MirrorTemplate::sanitize_filename("").is_err());
+        assert!(MirrorTemplate::sanitize_filename("..").is_err());
+        assert!(MirrorTemplate::sanitize_filename("../evil").is_err());
+        assert!(MirrorTemplate::sanitize_filename("a/b").is_err());
+        assert!(MirrorTemplate::sanitize_filename("a\\b").is_err());
+        assert!(MirrorTemplate::sanitize_filename(".hidden").is_err());
+        assert_eq!(
+            MirrorTemplate::sanitize_filename("Fast EU Mirrors").unwrap(),
+            "Fast_EU_Mirrors.json"
+        );
     }
 }

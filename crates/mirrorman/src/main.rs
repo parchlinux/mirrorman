@@ -1,256 +1,183 @@
+mod dev_view;
+mod dialogs;
+mod filters;
+mod mirror_view;
+mod mirrorlist_editor;
 mod pacman_settings;
+mod progress_ring;
+mod repos_view;
+mod state;
 
 use mirrorman_core::i18n;
-use mirrorman_core::log_viewer;
-use mirrorman_core::mirror_manager;
+use mirrorman_core::mirror_manager::{Mirror, MirrorManager, SortMode};
 use mirrorman_core::repo_config;
 use mirrorman_core::sync_manager;
-use mirrorman_core::templates;
 use mirrorman_core::tr;
 use mirrorman_core::utils;
 
+use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::Arc;
-use std::sync::Mutex;
+use std::rc::Rc;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 
 use adw::prelude::*;
 use adw::ResponseAppearance;
 use gtk4::glib;
-use mirror_manager::{country_flag, Mirror, MirrorManager};
+
+use mirror_view::render_mirror_list;
+use state::{
+    alert, inform, set_accessible_name, set_loading, toast, AppEvent, AppUiState, LoadingWidgets,
+    SwitchState,
+};
 
 static APP_ID: &str = "com.parchlinux.mirrorman";
 
-// ── Multi-country filter helpers ──
-fn clear_country_flow(flow: &gtk4::FlowBox) {
-    while let Some(c) = flow.first_child() {
-        flow.remove(&c);
-    }
+fn make_nav_row(icon_name: &str, label: &str) -> gtk4::ListBoxRow {
+    let row = gtk4::ListBoxRow::new();
+    let hbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
+    hbox.set_margin_top(6);
+    hbox.set_margin_bottom(6);
+    hbox.set_margin_start(8);
+    hbox.set_margin_end(8);
+    hbox.append(&gtk4::Image::from_icon_name(icon_name));
+    let lbl = gtk4::Label::new(Some(label));
+    lbl.set_halign(gtk4::Align::Start);
+    hbox.append(&lbl);
+    row.set_child(Some(&hbox));
+    row
 }
 
-fn country_children(flow: &gtk4::FlowBox) -> Vec<gtk4::CheckButton> {
-    let mut out = Vec::new();
-    let mut child = flow.first_child();
-    while let Some(c) = child {
-        if let Ok(fbc) = c.clone().downcast::<gtk4::FlowBoxChild>() {
-            if let Some(btn) = fbc
-                .child()
-                .and_then(|w| w.downcast::<gtk4::CheckButton>().ok())
-            {
-                out.push(btn);
-            }
-        }
-        child = c.next_sibling();
-    }
-    out
-}
-
-fn update_country_subtitle(row: &adw::ActionRow, flow: &gtk4::FlowBox) {
-    let sel = selected_countries(flow);
-    let text = if sel.is_empty() {
-        tr!("Worldwide").to_string()
-    } else {
-        sel.join(", ")
-    };
-    row.set_subtitle(&text);
-}
-
-fn add_country_worldwide_toggle(flow: &gtk4::FlowBox, row: &adw::ActionRow) -> gtk4::CheckButton {
-    let world = gtk4::CheckButton::with_label(tr!("Worldwide"));
-    world.set_active(true);
-    let flow_clone = flow.clone();
-    let row_clone = row.clone();
-    world.connect_toggled(move |b| {
-        if b.is_active() {
-            for btn in country_children(&flow_clone) {
-                if btn.label().as_deref() != Some(tr!("Worldwide")) && btn.is_active() {
-                    btn.set_active(false);
-                }
-            }
-            update_country_subtitle(&row_clone, &flow_clone);
-        }
-    });
-    flow.append(&world);
-    world
-}
-
-fn add_country_toggle(
-    flow: &gtk4::FlowBox,
-    worldwide: &gtk4::CheckButton,
-    row: &adw::ActionRow,
-    name: &str,
+fn render_discovered_list(
+    scroll: &gtk4::ScrolledWindow,
+    list: &gtk4::ListBox,
+    discovered: &[Mirror],
+    filter: &str,
+    has_fetched: bool,
+    mm: &Arc<Mutex<MirrorManager>>,
+    on_added: &Rc<dyn Fn()>,
 ) {
-    let btn = gtk4::CheckButton::with_label(name);
-    let flow_clone = flow.clone();
-    let worldwide_clone = worldwide.clone();
-    let row_clone = row.clone();
-    let name_owned = name.to_string();
-    btn.connect_toggled(move |b| {
-        if b.is_active() {
-            if name_owned != tr!("Worldwide") {
-                worldwide_clone.set_active(false);
-            }
-        } else if name_owned != tr!("Worldwide") {
-            let any = country_children(&flow_clone)
-                .iter()
-                .any(|btn| btn.label().as_deref() != Some(tr!("Worldwide")) && btn.is_active());
-            if !any {
-                worldwide_clone.set_active(true);
-            }
-        }
-        update_country_subtitle(&row_clone, &flow_clone);
-    });
-    flow.append(&btn);
-}
+    while let Some(c) = list.first_child() {
+        list.remove(&c);
+    }
 
-fn selected_countries(flow: &gtk4::FlowBox) -> Vec<String> {
-    country_children(flow)
-        .iter()
-        .filter(|btn| btn.is_active() && btn.label().as_deref() != Some(tr!("Worldwide")))
-        .filter_map(|btn| btn.label().map(|l| l.to_string()))
-        .collect()
-}
-
-// ── Repository toggle helper ──
-// Long-running work (third-party keyring download, pacman.conf write via
-// D-Bus/pkexec) must not block the GTK main thread. The switch flips
-// immediately; the operation runs on a worker thread. Since GTK widgets are
-// not Send, results are marshalled back over the channel and handled by the
-// main-thread poll loop, which looks the switch up in `registry` to revert
-// and re-enable it on failure.
-#[derive(Clone)]
-struct SwitchState {
-    sw: gtk4::Switch,
-    busy: Arc<std::sync::atomic::AtomicBool>,
-}
-
-fn connect_repo_switch(
-    sw: &gtk4::Switch,
-    name: &str,
-    rc: Arc<Mutex<repo_config::RepoConfig>>,
-    tx: std::sync::mpsc::Sender<String>,
-    is_third: bool,
-    registry: &std::rc::Rc<std::cell::RefCell<HashMap<String, SwitchState>>>,
-) {
-    let busy = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    registry.borrow_mut().insert(
-        name.to_string(),
-        SwitchState {
-            sw: sw.clone(),
-            busy: busy.clone(),
-        },
-    );
-
-    let registry_c = registry.clone();
-    let name_c = name.to_string();
-    sw.connect_state_set(move |_, active| {
-        let state = registry_c.borrow().get(&name_c).cloned();
-        let state = match state {
-            Some(s) => s,
-            None => return glib::Propagation::Proceed,
+    if discovered.is_empty() {
+        let status = if has_fetched {
+            adw::StatusPage::builder()
+                .icon_name("system-search-symbolic")
+                .title(tr!("No Mirrors Found"))
+                .description(tr!(
+                    "Try allowing more protocols, countries, or turning off 'Up-to-date only'."
+                ))
+                .build()
+        } else {
+            adw::StatusPage::builder()
+                .icon_name("network-server-symbolic")
+                .title(tr!("Find Mirrors"))
+                .description(tr!(
+                    "Choose filters above and click 'Get Mirrors' to discover Arch Linux mirrors."
+                ))
+                .build()
         };
-        // Re-entry guard: programmatic state changes (revert / re-enable)
-        // must not start another operation.
-        if state.busy.swap(true, std::sync::atomic::Ordering::SeqCst) {
-            return glib::Propagation::Proceed;
+        scroll.set_child(Some(&status));
+        return;
+    }
+
+    let q = filter.to_lowercase();
+    let active_urls: std::collections::HashSet<String> = mm
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .mirrors
+        .iter()
+        .map(|m| m.url.trim_end_matches('/').to_string())
+        .collect();
+
+    let mut shown = 0usize;
+    for m in discovered {
+        if !q.is_empty()
+            && !m.url.to_lowercase().contains(&q)
+            && !m.country.to_lowercase().contains(&q)
+            && !m.protocol.to_lowercase().contains(&q)
+        {
+            continue;
         }
-        state.sw.set_sensitive(false);
+        shown += 1;
+        if shown > 40 {
+            break;
+        }
 
-        let rc = rc.clone();
-        let tx = tx.clone();
-        let name = name_c.clone();
-        let active_c = active;
-        std::thread::spawn(move || {
-            let outcome: Result<(), String> = (|| {
-                if is_third && active_c {
-                    let cfg = rc.lock().unwrap_or_else(|e| e.into_inner());
-                    cfg.enable_third_party(&name)?;
-                }
-                let mut cfg = rc.lock().unwrap_or_else(|e| e.into_inner());
-                cfg.toggle_repo_in_config(&name, active_c, is_third)
-            })();
+        let row = adw::ActionRow::new();
+        row.set_title(&m.url);
+        row.set_title_lines(1);
+        row.set_subtitle_lines(1);
 
-            match outcome {
-                Ok(()) => {
-                    let _ = tx.send(format!("toggle_done:{name}"));
-                }
-                Err(e) => {
-                    let _ = tx.send(format!("toggle_fail:{name}:{}:{e}", !active_c));
-                }
-            }
-        });
+        let mut meta = Vec::new();
+        if !m.country.is_empty() {
+            meta.push(m.country.clone());
+        }
+        meta.push(m.protocol.to_uppercase());
+        if m.ipv6 {
+            meta.push("IPv6".to_string());
+        }
+        if let Some(score) = m.score {
+            meta.push(format!("score {score:.1}"));
+        }
+        row.set_subtitle(&meta.join(" · "));
 
-        glib::Propagation::Proceed
-    });
+        let norm = m.url.trim_end_matches('/').to_string();
+        if active_urls.contains(&norm) {
+            let added_lbl = gtk4::Label::new(Some(tr!("Added")));
+            added_lbl.add_css_class("dim-label");
+            added_lbl.set_valign(gtk4::Align::Center);
+            row.add_suffix(&added_lbl);
+        } else {
+            let add_btn = gtk4::Button::with_label(tr!("Add"));
+            add_btn.set_valign(gtk4::Align::Center);
+            let mm_c = mm.clone();
+            let mirror_c = m.clone();
+            let on_added_c = on_added.clone();
+            add_btn.connect_clicked(move |btn| {
+                {
+                    let mut mgr = mm_c.lock().unwrap_or_else(|e| e.into_inner());
+                    let key = mirror_c.url.trim_end_matches('/');
+                    if !mgr
+                        .mirrors
+                        .iter()
+                        .any(|x| x.url.trim_end_matches('/') == key)
+                    {
+                        mgr.mirrors.push(mirror_c.clone());
+                    }
+                }
+                btn.set_label(tr!("Added"));
+                btn.set_sensitive(false);
+                on_added_c();
+            });
+            row.add_suffix(&add_btn);
+        }
+
+        list.append(&row);
+    }
+
+    if shown == 0 {
+        let empty = adw::StatusPage::builder()
+            .icon_name("system-search-symbolic")
+            .title(tr!("No Matches"))
+            .description(tr!("Try a different search query."))
+            .build();
+        scroll.set_child(Some(&empty));
+    } else {
+        scroll.set_child(Some(list));
+    }
 }
 
 fn build_ui(app: &adw::Application) {
     let window = adw::ApplicationWindow::new(app);
-    window.set_title(Some(tr!("Parch Repository Manager")));
+    window.set_title(Some(tr!("MirrorMan")));
     window.set_icon_name(Some("com.parchlinux.mirrorman"));
-    window.set_default_size(960, 640);
-    window.set_size_request(600, 450);
-
-    // ── Shared state ──
-    let mm = Arc::new(Mutex::new(MirrorManager::new()));
-    let rc = Arc::new(Mutex::new(repo_config::RepoConfig::new()));
-    let repo_switches: std::rc::Rc<std::cell::RefCell<HashMap<String, SwitchState>>> =
-        std::rc::Rc::new(std::cell::RefCell::new(HashMap::new()));
-    let search_filter = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
-
-    // ── Channel: background threads → main thread ──
-    let (tx, rx) = std::sync::mpsc::channel::<String>();
-
-    // ── Shared reference to mirror_list so channel handler can rebuild it ──
-    let mirror_list_holder: std::rc::Rc<std::cell::RefCell<Option<gtk4::ListBox>>> =
-        std::rc::Rc::new(std::cell::RefCell::new(None));
-
-    // ── Build UI ──
-    let toolbar_view = adw::ToolbarView::new();
-    let bottom_sheet = adw::BottomSheet::new();
-    bottom_sheet.set_content(Some(&toolbar_view));
-    bottom_sheet.set_show_drag_handle(true);
-    bottom_sheet.set_modal(true);
-    let toast_overlay = adw::ToastOverlay::new();
-    toast_overlay.set_child(Some(&bottom_sheet));
-    window.set_content(Some(&toast_overlay));
-
-    let header = adw::HeaderBar::new();
-    toolbar_view.add_top_bar(&header);
-
-    let header_refresh_btn = gtk4::Button::new();
-    header_refresh_btn.set_icon_name("view-refresh-symbolic");
-    header_refresh_btn.set_tooltip_text(Some(tr!("Refresh Mirrors")));
-    header.pack_start(&header_refresh_btn);
-
-    let templates_btn = gtk4::Button::new();
-    templates_btn.set_icon_name("folder-saved-search-symbolic");
-    templates_btn.set_tooltip_text(Some(tr!("Mirrorlist Templates")));
-    header.pack_end(&templates_btn);
-
-    let history_btn = gtk4::Button::new();
-    history_btn.set_icon_name("document-open-recent-symbolic");
-    history_btn.set_tooltip_text(Some(tr!("Transaction History")));
-    header.pack_end(&history_btn);
-
-    let settings_btn = gtk4::Button::new();
-    settings_btn.set_icon_name("preferences-system-symbolic");
-    settings_btn.set_tooltip_text(Some(tr!("Pacman Settings")));
-    header.pack_end(&settings_btn);
-
-    let about_btn = gtk4::Button::new();
-    about_btn.set_icon_name("help-about-symbolic");
-    about_btn.set_tooltip_text(Some(tr!("About")));
-    header.pack_end(&about_btn);
-
-    let sidebar_toggle_btn = gtk4::Button::new();
-    sidebar_toggle_btn.set_icon_name("sidebar-show-symbolic");
-    sidebar_toggle_btn.set_tooltip_text(Some(tr!("Toggle Sidebar")));
-    header.pack_start(&sidebar_toggle_btn);
-
-    window.set_default_size(960, 640);
+    window.set_default_size(980, 660);
     window.set_size_request(360, 480);
 
-    // Restore window state
+    // Restore saved window size
     {
         let state_path = glib::user_config_dir()
             .join("mirrorman")
@@ -259,330 +186,164 @@ fn build_ui(app: &adw::Application) {
             let parts: Vec<&str> = content.trim().split(',').collect();
             if parts.len() == 2 {
                 if let (Ok(w), Ok(h)) = (parts[0].parse::<i32>(), parts[1].parse::<i32>()) {
-                    window.set_default_size(w, h);
+                    window.set_default_size(w.max(360), h.max(480));
                 }
             }
         }
     }
 
-    let split_view = adw::OverlaySplitView::new();
-    split_view.set_min_sidebar_width(280.0);
-    split_view.set_max_sidebar_width(340.0);
-    split_view.set_sidebar_width_fraction(0.3);
-    toolbar_view.set_content(Some(&split_view));
+    // Shared state:
+    // - `mm.mirrors` = Active Mirrorlist (mirrors user is testing, ranking, toggling, syncing)
+    // - `discovered` = Fetched candidates from the Arch Linux API on the Discover (Mirrors) page
+    let mm = Arc::new(Mutex::new(MirrorManager::new()));
+    let discovered: Rc<RefCell<Vec<Mirror>>> = Rc::new(RefCell::new(Vec::new()));
+    let rc = Arc::new(Mutex::new(repo_config::RepoConfig::new()));
+    let ui_state = Rc::new(RefCell::new(AppUiState::default()));
+    let repo_switches: Rc<RefCell<HashMap<String, SwitchState>>> =
+        Rc::new(RefCell::new(HashMap::new()));
+    let custom_repo_rows: Rc<RefCell<HashMap<String, adw::ActionRow>>> =
+        Rc::new(RefCell::new(HashMap::new()));
+    let active_search_filter = Rc::new(RefCell::new(String::new()));
+    let discover_search_filter = Rc::new(RefCell::new(String::new()));
+    let (tx, rx) = async_channel::unbounded::<AppEvent>();
 
-    {
-        let split_view = split_view.clone();
-        sidebar_toggle_btn.connect_clicked(move |_| {
-            let show = split_view.shows_sidebar();
-            split_view.set_show_sidebar(!show);
-        });
-    }
+    // Native adaptive NavigationSplitView
+    let split_view = adw::NavigationSplitView::new();
+    split_view.set_min_sidebar_width(180.0);
+    split_view.set_max_sidebar_width(240.0);
+    split_view.set_sidebar_width_fraction(0.22);
 
-    let nav_view = adw::NavigationView::new();
-    nav_view.add_css_class("sidebar");
-    split_view.set_sidebar(Some(&nav_view));
+    let breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+        adw::BreakpointConditionLengthType::MaxWidth,
+        860.0,
+        adw::LengthUnit::Sp,
+    ));
+    breakpoint.add_setter(&split_view, "collapsed", Some(&true.to_value()));
+    window.add_breakpoint(breakpoint);
+
+    let toast_overlay = adw::ToastOverlay::new();
+    toast_overlay.set_child(Some(&split_view));
+    window.set_content(Some(&toast_overlay));
+
+    // Sidebar navigation
+    let sidebar_toolbar = adw::ToolbarView::new();
+    let sidebar_header = adw::HeaderBar::new();
+    sidebar_header.set_title_widget(Some(&adw::WindowTitle::new(tr!("MirrorMan"), "")));
+    sidebar_toolbar.add_top_bar(&sidebar_header);
 
     let sidebar_scroll = gtk4::ScrolledWindow::new();
     sidebar_scroll.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
     sidebar_scroll.set_vexpand(true);
-    let main_page = adw::NavigationPage::new(&sidebar_scroll, tr!("Parch Repository Manager"));
-    nav_view.add(&main_page);
-
-    let sidebar_box = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
-    sidebar_box.set_margin_top(18);
-    sidebar_box.set_margin_bottom(18);
-    sidebar_box.set_margin_start(12);
-    sidebar_box.set_margin_end(12);
+    let sidebar_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+    sidebar_box.set_margin_top(6);
     sidebar_scroll.set_child(Some(&sidebar_box));
+    sidebar_toolbar.set_content(Some(&sidebar_scroll));
 
-    let filter_clamp = adw::Clamp::new();
-    filter_clamp.set_maximum_size(400);
-    sidebar_box.append(&filter_clamp);
+    let nav_list = gtk4::ListBox::new();
+    nav_list.set_selection_mode(gtk4::SelectionMode::Single);
+    nav_list.add_css_class("navigation-sidebar");
+    let nav_active = make_nav_row("document-edit-symbolic", tr!("Active Mirrorlist"));
+    let nav_discover = make_nav_row("network-server-symbolic", tr!("Find Mirrors"));
+    let nav_dev = make_nav_row("applications-development-symbolic", tr!("Developer"));
+    let nav_repos = make_nav_row("folder-symbolic", tr!("Repositories"));
+    let nav_maint = make_nav_row("preferences-system-symbolic", tr!("Maintenance"));
+    nav_list.append(&nav_active);
+    nav_list.append(&nav_discover);
+    nav_list.append(&nav_dev);
+    nav_list.append(&nav_repos);
+    nav_list.append(&nav_maint);
+    nav_list.select_row(Some(&nav_active));
+    sidebar_box.append(&nav_list);
 
-    let filter_group = adw::PreferencesGroup::new();
-    filter_group.set_title(tr!("Mirror Filters"));
-    filter_group.set_description(Some(tr!("Configure mirror selection criteria")));
-    filter_clamp.set_child(Some(&filter_group));
+    let sep = gtk4::Separator::new(gtk4::Orientation::Horizontal);
+    sep.set_margin_start(12);
+    sep.set_margin_end(12);
+    sep.set_margin_top(4);
+    sep.set_margin_bottom(4);
+    sidebar_box.append(&sep);
 
-    let country_row = adw::ActionRow::new();
-    country_row.set_title(tr!("Country"));
-    country_row.set_subtitle(tr!("Worldwide"));
-    country_row.set_activatable(true);
-    filter_group.add(&country_row);
+    let tools_list = gtk4::ListBox::new();
+    tools_list.set_selection_mode(gtk4::SelectionMode::None);
+    tools_list.add_css_class("navigation-sidebar");
+    tools_list.append(&make_nav_row("folder-saved-search-symbolic", tr!("Templates")));
+    tools_list.append(&make_nav_row("document-open-recent-symbolic", tr!("History")));
+    tools_list.append(&make_nav_row("help-about-symbolic", tr!("About")));
+    sidebar_box.append(&tools_list);
 
-    let country_arrow = gtk4::Image::from_icon_name("go-next-symbolic");
-    country_row.add_suffix(&country_arrow);
-
-    let country_toolbar = adw::ToolbarView::new();
-    let country_header = adw::HeaderBar::new();
-    country_header.set_show_back_button(true);
-    country_header.set_show_title(false);
-    let done_btn = gtk4::Button::with_label(tr!("Done"));
-    done_btn.add_css_class("suggested-action");
-    country_header.pack_end(&done_btn);
-    country_toolbar.add_top_bar(&country_header);
-
-    let country_scroll = gtk4::ScrolledWindow::new();
-    country_scroll.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
-    country_scroll.set_vexpand(true);
-    let country_flow = gtk4::FlowBox::new();
-    country_flow.set_selection_mode(gtk4::SelectionMode::None);
-    country_flow.set_max_children_per_line(2);
-    country_flow.set_min_children_per_line(1);
-    country_flow.set_margin_top(12);
-    country_flow.set_margin_bottom(12);
-    country_flow.set_margin_start(16);
-    country_flow.set_margin_end(16);
-    country_scroll.set_child(Some(&country_flow));
-    country_toolbar.set_content(Some(&country_scroll));
-    let country_page = adw::NavigationPage::new(&country_toolbar, tr!("Country"));
-    nav_view.add(&country_page);
-    add_country_worldwide_toggle(&country_flow, &country_row);
-
-    let nav_push = nav_view.clone();
-    let country_page_push = country_page.clone();
-    country_row.connect_activated(move |_| {
-        nav_push.push(&country_page_push);
-    });
-
-    let nav_pop = nav_view.clone();
-    done_btn.connect_clicked(move |_| {
-        nav_pop.pop();
-    });
-
-    let protocol_row = adw::ActionRow::new();
-    protocol_row.set_title(tr!("Protocol"));
-    let protocol_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    protocol_box.set_margin_top(6);
-    protocol_box.set_margin_bottom(6);
-    let http_check = gtk4::CheckButton::with_label("HTTP");
-    http_check.set_active(true);
-    let https_check = gtk4::CheckButton::with_label("HTTPS");
-    https_check.set_active(true);
-    protocol_box.append(&http_check);
-    protocol_box.append(&https_check);
-    protocol_row.add_suffix(&protocol_box);
-    filter_group.add(&protocol_row);
-
-    let ip_row = adw::ActionRow::new();
-    ip_row.set_title(tr!("IP Version"));
-    let ip_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-    ip_box.set_margin_top(6);
-    ip_box.set_margin_bottom(6);
-    let ipv4_check = gtk4::CheckButton::with_label("IPv4");
-    ipv4_check.set_active(true);
-    let ipv6_check = gtk4::CheckButton::with_label("IPv6");
-    ip_box.append(&ipv4_check);
-    ip_box.append(&ipv6_check);
-    ip_row.add_suffix(&ip_box);
-    filter_group.add(&ip_row);
-
-    let status_row = adw::ActionRow::new();
-    status_row.set_title(tr!("Up-to-date only"));
-    status_row.set_subtitle(tr!("Show only synchronized mirrors"));
-    let status_check = gtk4::Switch::new();
-    status_check.set_valign(gtk4::Align::Center);
-    status_check.set_active(true);
-    status_row.add_suffix(&status_check);
-    status_row.set_activatable_widget(Some(&status_check));
-    filter_group.add(&status_row);
-
-    let btn_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-    btn_box.set_margin_top(12);
-    btn_box.set_homogeneous(true);
-    sidebar_box.append(&btn_box);
-
-    let refresh_btn = gtk4::Button::new();
-    let refresh_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-    refresh_box.set_halign(gtk4::Align::Center);
-    refresh_box.append(&gtk4::Image::from_icon_name("view-refresh-symbolic"));
-    refresh_box.append(&gtk4::Label::new(Some(tr!("Fetch"))));
-    refresh_btn.set_child(Some(&refresh_box));
-    refresh_btn.add_css_class("suggested-action");
-    btn_box.append(&refresh_btn);
-
-    let rank_btn = gtk4::Button::new();
-    let rank_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-    rank_box.set_halign(gtk4::Align::Center);
-    rank_box.append(&gtk4::Image::from_icon_name("emblem-default-symbolic"));
-    rank_box.append(&gtk4::Label::new(Some(tr!("Test & Rank"))));
-    rank_btn.set_child(Some(&rank_box));
-    rank_btn.set_sensitive(false);
-    btn_box.append(&rank_btn);
-
-    let loading_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 10);
-    loading_box.set_margin_top(8);
-    loading_box.set_halign(gtk4::Align::Center);
-    let loading_spinner = gtk4::Spinner::new();
-    let loading_label = gtk4::Label::new(Some(""));
-    loading_label.add_css_class("dim-label");
-    loading_label.add_css_class("caption");
-    loading_box.append(&loading_spinner);
-    loading_box.append(&loading_label);
-    sidebar_box.append(&loading_box);
-
-    let sep1 = gtk4::Separator::new(gtk4::Orientation::Horizontal);
-    sep1.set_margin_top(6);
-    sep1.set_margin_bottom(6);
-    sidebar_box.append(&sep1);
-
-    let repo_group = adw::PreferencesGroup::new();
-    repo_group.set_title(tr!("Repositories"));
-    repo_group.set_description(Some(tr!("Enable or disable repositories")));
-    sidebar_box.append(&repo_group);
-
-    let repo_list = gtk4::ListBox::new();
-    repo_list.set_selection_mode(gtk4::SelectionMode::None);
-    repo_list.add_css_class("boxed-list");
-    repo_group.add(&repo_list);
-
-    let sep2 = gtk4::Separator::new(gtk4::Orientation::Horizontal);
-    sep2.set_margin_top(6);
-    sep2.set_margin_bottom(6);
-    sidebar_box.append(&sep2);
-
-    let third_group = adw::PreferencesGroup::new();
-    third_group.set_title(tr!("Third-Party Repositories"));
-    third_group.set_description(Some(tr!("Enable or disable additional repositories")));
-    sidebar_box.append(&third_group);
-
-    let third_list = gtk4::ListBox::new();
-    third_list.set_selection_mode(gtk4::SelectionMode::None);
-    third_list.add_css_class("boxed-list");
-    third_group.add(&third_list);
-
-    let add_repo_btn = gtk4::Button::new();
-    let add_repo_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    add_repo_box.set_halign(gtk4::Align::Center);
-    add_repo_box.append(&gtk4::Image::from_icon_name("list-add-symbolic"));
-    add_repo_box.append(&gtk4::Label::new(Some(tr!("Add Repository"))));
-    add_repo_btn.set_child(Some(&add_repo_box));
-    add_repo_btn.set_margin_top(6);
-    add_repo_btn.set_halign(gtk4::Align::Center);
-    sidebar_box.append(&add_repo_btn);
-
-    let sys_grid = gtk4::Grid::new();
-    sys_grid.set_column_spacing(8);
-    sys_grid.set_row_spacing(8);
-    sys_grid.set_column_homogeneous(true);
-    sys_grid.set_margin_top(12);
-    sidebar_box.append(&sys_grid);
-
-    let sync_btn = gtk4::Button::new();
-    let sync_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    sync_box.set_halign(gtk4::Align::Center);
-    sync_box.append(&gtk4::Image::from_icon_name(
-        "emblem-synchronizing-symbolic",
-    ));
-    sync_box.append(&gtk4::Label::new(Some(tr!("Sync"))));
-    sync_btn.set_child(Some(&sync_box));
-    sync_btn.set_tooltip_text(Some(tr!("Save mirrorlist and sync repositories")));
-    sys_grid.attach(&sync_btn, 0, 0, 1, 1);
-
-    let clean_btn = gtk4::Button::new();
-    let clean_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    clean_box.set_halign(gtk4::Align::Center);
-    clean_box.append(&gtk4::Image::from_icon_name("user-trash-symbolic"));
-    clean_box.append(&gtk4::Label::new(Some(tr!("Clean"))));
-    clean_btn.set_child(Some(&clean_box));
-    clean_btn.set_tooltip_text(Some(tr!("Clean package cache")));
-    sys_grid.attach(&clean_btn, 1, 0, 1, 1);
-
-    let backup_btn = gtk4::Button::new();
-    let backup_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    backup_box.set_halign(gtk4::Align::Center);
-    backup_box.append(&gtk4::Image::from_icon_name("document-save-symbolic"));
-    backup_box.append(&gtk4::Label::new(Some(tr!("Backup"))));
-    backup_btn.set_child(Some(&backup_box));
-    backup_btn.set_tooltip_text(Some(tr!("Backup mirrorlist with timestamp")));
-    sys_grid.attach(&backup_btn, 0, 1, 1, 1);
-
-    let update_btn = gtk4::Button::new();
-    let update_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    update_box.set_halign(gtk4::Align::Center);
-    update_box.append(&gtk4::Image::from_icon_name(
-        "system-software-update-symbolic",
-    ));
-    update_box.append(&gtk4::Label::new(Some(tr!("Update"))));
-    update_btn.set_child(Some(&update_box));
-    update_btn.add_css_class("destructive-action");
-    update_btn.set_tooltip_text(Some(tr!("Update all system packages")));
-    sys_grid.attach(&update_btn, 1, 1, 1, 1);
-
-    let auto_refresh_row = adw::ActionRow::new();
-    auto_refresh_row.set_title(tr!("Auto Refresh"));
-    auto_refresh_row.set_subtitle(tr!("Periodically refresh mirror data"));
-    let auto_refresh_switch = gtk4::Switch::new();
-    auto_refresh_switch.set_valign(gtk4::Align::Center);
-    auto_refresh_row.add_suffix(&auto_refresh_switch);
-    sidebar_box.append(&auto_refresh_row);
-
-    let auto_refresh_interval_row = adw::ComboRow::new();
-    auto_refresh_interval_row.set_title(tr!("Refresh Interval"));
-    let interval_model = gtk4::StringList::new(&[
-        tr!("5 minutes"),
-        tr!("15 minutes"),
-        tr!("30 minutes"),
-        tr!("1 hour"),
-        tr!("2 hours"),
-        tr!("6 hours"),
-    ]);
-    auto_refresh_interval_row.set_model(Some(&interval_model));
-    auto_refresh_interval_row.set_sensitive(false);
-    sidebar_box.append(&auto_refresh_interval_row);
-
-    let auto_refresh_source_id: std::rc::Rc<std::cell::Cell<Option<glib::SourceId>>> =
-        std::rc::Rc::new(std::cell::Cell::new(None));
-
-    let right_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-    right_box.add_css_class("view");
-    split_view.set_content(Some(&right_box));
-
-    let mirror_toolbar = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    mirror_toolbar.add_css_class("toolbar");
-    mirror_toolbar.set_margin_top(10);
-    mirror_toolbar.set_margin_bottom(10);
-    mirror_toolbar.set_margin_start(10);
-    mirror_toolbar.set_margin_end(10);
-    right_box.append(&mirror_toolbar);
-
-    let left_controls = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    mirror_toolbar.append(&left_controls);
-
-    let enable_btn = gtk4::Button::new();
-    let ebox = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    ebox.append(&gtk4::Image::from_icon_name("emblem-ok-symbolic"));
-    ebox.append(&gtk4::Label::new(Some(tr!("Enable"))));
-    enable_btn.set_child(Some(&ebox));
-    enable_btn.add_css_class("suggested-action");
-    enable_btn.set_sensitive(false);
-    left_controls.append(&enable_btn);
-
-    let disable_btn = gtk4::Button::new();
-    let dbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    dbox.append(&gtk4::Image::from_icon_name("process-stop-symbolic"));
-    dbox.append(&gtk4::Label::new(Some(tr!("Disable"))));
-    disable_btn.set_child(Some(&dbox));
-    disable_btn.set_sensitive(false);
-    left_controls.append(&disable_btn);
-
-    let best_setup_btn = gtk4::Button::new();
-    let bbox = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    bbox.append(&gtk4::Image::from_icon_name("starred-symbolic"));
-    bbox.append(&gtk4::Label::new(Some(tr!("Best Setup"))));
-    best_setup_btn.set_child(Some(&bbox));
-    best_setup_btn.add_css_class("suggested-action");
-    best_setup_btn.set_tooltip_text(Some(tr!(
-        "Auto-select top optimal mirrors across countries"
+    split_view.set_sidebar(Some(&adw::NavigationPage::new(
+        &sidebar_toolbar,
+        tr!("MirrorMan"),
     )));
-    left_controls.append(&best_setup_btn);
 
-    let spacer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-    spacer.set_hexpand(true);
-    mirror_toolbar.append(&spacer);
+    // Content stack
+    let content_stack = gtk4::Stack::new();
+    content_stack.set_transition_type(gtk4::StackTransitionType::Crossfade);
+    content_stack.set_transition_duration(120);
+    let content_page = adw::NavigationPage::new(&content_stack, tr!("Active Mirrorlist"));
+    split_view.set_content(Some(&content_page));
 
-    mirror_toolbar.append(&gtk4::Label::new(Some(tr!("Sort by:"))));
+    // ══════════════════════════════════════════
+    // View 1: Active Mirrorlist (test, rank, sort, toggle, sync)
+    // ══════════════════════════════════════════
+    let active_toolbar_view = adw::ToolbarView::new();
+    let active_header = adw::HeaderBar::new();
+    active_header.set_title_widget(Some(&adw::WindowTitle::new(tr!("Active Mirrorlist"), "")));
+    active_toolbar_view.add_top_bar(&active_header);
+
+    let rank_btn = gtk4::Button::with_label(tr!("Test"));
+    rank_btn.set_tooltip_text(Some(tr!("Benchmark active mirrors and rank by latency")));
+    rank_btn.set_sensitive(false);
+    active_header.pack_start(&rank_btn);
+
+    let sync_btn = gtk4::Button::with_label(tr!("Sync"));
+    sync_btn.add_css_class("suggested-action");
+    sync_btn.set_tooltip_text(Some(tr!("Preview diff, save mirrorlist, and sync pacman")));
+    sync_btn.set_sensitive(false);
+    active_header.pack_end(&sync_btn);
+
+    let actions_menu = gtk4::gio::Menu::new();
+    actions_menu.append(Some(tr!("Add Custom Mirror")), Some("win.add-custom"));
+    actions_menu.append(Some(tr!("Best Setup")), Some("win.best-setup"));
+    actions_menu.append(Some(tr!("Check Availability")), Some("win.check-avail"));
+    actions_menu.append(Some(tr!("Edit Raw Text")), Some("win.edit-raw"));
+    actions_menu.append(Some(tr!("Reload from Disk")), Some("win.reload-disk"));
+    actions_menu.append(Some(tr!("Copy Mirrorlist")), Some("win.copy-config"));
+    let bulk_section = gtk4::gio::Menu::new();
+    bulk_section.append(Some(tr!("Enable All")), Some("win.enable-all"));
+    bulk_section.append(Some(tr!("Disable All")), Some("win.disable-all"));
+    actions_menu.append_section(None, &bulk_section);
+
+    let actions_menu_btn = gtk4::MenuButton::builder()
+        .icon_name("view-more-symbolic")
+        .tooltip_text(tr!("More Actions"))
+        .menu_model(&actions_menu)
+        .valign(gtk4::Align::Center)
+        .build();
+    set_accessible_name(&actions_menu_btn, tr!("More Actions"));
+    active_header.pack_end(&actions_menu_btn);
+
+    // Shared ActivityHub broadcasts progress ring state to every view's header bar.
+    let activity = state::ActivityHub::new();
+
+    // Progress ring in Active Mirrorlist header bar (with Stop button for speed tests)
+    let stop_btn = activity
+        .attach_to_header(&active_header, true)
+        .expect("stop button created");
+
+    let active_body = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    active_toolbar_view.set_content(Some(&active_body));
+
+    let control_bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
+    control_bar.set_margin_start(16);
+    control_bar.set_margin_end(16);
+    control_bar.set_margin_top(10);
+    control_bar.set_margin_bottom(6);
+
+    let search_entry = gtk4::SearchEntry::new();
+    search_entry.set_placeholder_text(Some(tr!("Filter active mirrors...")));
+    search_entry.set_hexpand(true);
+    search_entry.set_sensitive(false);
+    control_bar.append(&search_entry);
 
     let sort_dropdown = gtk4::DropDown::from_strings(&[
         tr!("Speed"),
@@ -593,715 +354,873 @@ fn build_ui(app: &adw::Application) {
     ]);
     sort_dropdown.set_valign(gtk4::Align::Center);
     sort_dropdown.set_sensitive(false);
-    mirror_toolbar.append(&sort_dropdown);
+    set_accessible_name(&sort_dropdown, tr!("Sort mirrors by"));
+    control_bar.append(&sort_dropdown);
+    active_body.append(&control_bar);
 
-    let avail_btn = gtk4::Button::from_icon_name("emblem-ok-symbolic");
-    avail_btn.set_tooltip_text(Some(tr!("Check mirror availability via HEAD request")));
-    mirror_toolbar.append(&avail_btn);
-
-    let iran_btn = gtk4::Button::from_icon_name("network-server-symbolic");
-    iran_btn.set_tooltip_text(Some(tr!("Add Iranian mirrors")));
-    mirror_toolbar.append(&iran_btn);
-
-    let share_btn = gtk4::Button::from_icon_name("edit-copy-symbolic");
-    share_btn.set_tooltip_text(Some(tr!("Copy mirror configuration to clipboard")));
-    mirror_toolbar.append(&share_btn);
-
-    let separator = gtk4::Separator::new(gtk4::Orientation::Vertical);
-    separator.set_margin_start(4);
-    separator.set_margin_end(4);
-    mirror_toolbar.append(&separator);
-
-    let enable_all_btn = gtk4::Button::from_icon_name("document-edit-symbolic");
-    enable_all_btn.set_tooltip_text(Some(tr!("Enable all mirrors")));
-    mirror_toolbar.append(&enable_all_btn);
-
-    let disable_all_btn = gtk4::Button::from_icon_name("window-close-symbolic");
-    disable_all_btn.set_tooltip_text(Some(tr!("Disable all mirrors")));
-    mirror_toolbar.append(&disable_all_btn);
-
-    let search_entry = gtk4::SearchEntry::new();
-    search_entry.set_placeholder_text(Some(tr!("Search mirrors...")));
-    search_entry.set_hexpand(true);
-    search_entry.set_margin_start(6);
-    search_entry.set_margin_end(6);
-    search_entry.set_margin_top(2);
-    search_entry.set_margin_bottom(2);
-    search_entry.set_sensitive(false);
-    right_box.append(&search_entry);
+    let status_label = gtk4::Label::new(Some(""));
+    status_label.add_css_class("caption");
+    status_label.add_css_class("dim-label");
+    status_label.add_css_class("numeric");
+    status_label.set_halign(gtk4::Align::Start);
+    status_label.set_margin_start(20);
+    status_label.set_margin_top(2);
+    status_label.set_margin_bottom(8);
+    active_body.append(&status_label);
 
     let mirror_scroll = gtk4::ScrolledWindow::new();
     mirror_scroll.set_vexpand(true);
+    mirror_scroll.set_propagate_natural_width(false);
     mirror_scroll.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
-    right_box.append(&mirror_scroll);
-
-    let status_page = adw::StatusPage::new();
-    status_page.set_title(tr!("No Mirrors Loaded"));
-    status_page.set_description(Some(tr!(
-        "Configure your filters and click 'Fetch' to load available mirrors"
-    )));
-    status_page.set_icon_name(Some("network-server-symbolic"));
-    mirror_scroll.set_child(Some(&status_page));
+    active_body.append(&mirror_scroll);
 
     let mirror_list = gtk4::ListBox::new();
-    mirror_list.set_selection_mode(gtk4::SelectionMode::Single);
+    mirror_list.set_selection_mode(gtk4::SelectionMode::None);
     mirror_list.add_css_class("boxed-list");
-    mirror_list.set_margin_top(6);
-    mirror_list.set_margin_bottom(12);
-    mirror_list.set_margin_start(12);
-    mirror_list.set_margin_end(12);
-    *mirror_list_holder.borrow_mut() = Some(mirror_list.clone());
+    mirror_list.set_margin_top(4);
+    mirror_list.set_margin_bottom(16);
+    mirror_list.set_margin_start(16);
+    mirror_list.set_margin_end(16);
 
-    // ── Populate repo lists ──
+    content_stack.add_named(&active_toolbar_view, Some("active"));
+
+    // ══════════════════════════════════════════
+    // View 2: Find Mirrors (fetch & add to active)
+    // ══════════════════════════════════════════
+    let discover_toolbar_view = adw::ToolbarView::new();
+    let discover_header = adw::HeaderBar::new();
+    discover_header.set_title_widget(Some(&adw::WindowTitle::new(tr!("Find Mirrors"), "")));
+    discover_toolbar_view.add_top_bar(&discover_header);
+
+    let fetch_btn = gtk4::Button::with_label(tr!("Get Mirrors"));
+    fetch_btn.add_css_class("suggested-action");
+    fetch_btn.set_tooltip_text(Some(tr!("Fetch fresh Arch Linux mirrors (Ctrl+R)")));
+    discover_header.pack_start(&fetch_btn);
+
+    let add_iran_btn = gtk4::Button::with_label(tr!("Add Iranian"));
+    add_iran_btn.set_tooltip_text(Some(tr!("Add curated Iranian mirrors to your active list")));
+    discover_header.pack_end(&add_iran_btn);
+    activity.attach_to_header(&discover_header, false);
+
+    let discover_body = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    discover_toolbar_view.set_content(Some(&discover_body));
+
+    let fc = filters::build_filter_controls(&window);
+    fc.list.set_margin_top(10);
+    discover_body.append(&fc.list);
+
+    let discover_search = gtk4::SearchEntry::new();
+    discover_search.set_placeholder_text(Some(tr!("Filter discovered mirrors...")));
+    discover_search.set_margin_start(16);
+    discover_search.set_margin_end(16);
+    discover_search.set_margin_bottom(8);
+    discover_body.append(&discover_search);
+
+    let discover_scroll = gtk4::ScrolledWindow::new();
+    discover_scroll.set_vexpand(true);
+    discover_scroll.set_propagate_natural_width(false);
+    discover_scroll.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
+    discover_body.append(&discover_scroll);
+
+    let discover_list = gtk4::ListBox::new();
+    discover_list.set_selection_mode(gtk4::SelectionMode::None);
+    discover_list.add_css_class("boxed-list");
+    discover_list.set_margin_top(4);
+    discover_list.set_margin_bottom(16);
+    discover_list.set_margin_start(16);
+    discover_list.set_margin_end(16);
+
+    content_stack.add_named(&discover_toolbar_view, Some("discover"));
+
+    // View 3: Developer Mirrors
+    let dev_nav_view = dev_view::build_dev_view(&window);
+    content_stack.add_named(&dev_nav_view, Some("dev"));
+
+    // View 4: Repositories
+    let repos_view = repos_view::build_repos_view(
+        &window,
+        rc.clone(),
+        tx.clone(),
+        activity.clone(),
+        &repo_switches,
+        &custom_repo_rows,
+    );
+    activity.attach_to_header(&repos_view.header, false);
+    content_stack.add_named(&repos_view.widget, Some("repos"));
+
+    // View 5: Maintenance
+    let maint_toolbar_view = adw::ToolbarView::new();
+    let maint_header = adw::HeaderBar::new();
+    maint_header.set_title_widget(Some(&adw::WindowTitle::new(tr!("Maintenance"), "")));
+    activity.attach_to_header(&maint_header, false);
+    maint_toolbar_view.add_top_bar(&maint_header);
+
+    let maint_page = pacman_settings::build_settings_page(&window, activity.clone());
+
+    let sys_group = adw::PreferencesGroup::new();
+    sys_group.set_title(tr!("System Actions"));
+    sys_group.set_description(Some(tr!("Common pacman maintenance tasks")));
+
+    let backup_row = adw::ActionRow::new();
+    backup_row.set_title(tr!("Backup Mirrorlist"));
+    backup_row.set_subtitle(tr!("Save a timestamped copy under /etc/pacman.d/"));
+    let backup_btn = gtk4::Button::with_label(tr!("Backup"));
+    backup_btn.set_valign(gtk4::Align::Center);
+    backup_row.add_suffix(&backup_btn);
+    sys_group.add(&backup_row);
+
+    let clean_row = adw::ActionRow::new();
+    clean_row.set_title(tr!("Clean Package Cache"));
+    clean_row.set_subtitle(tr!("Remove uninstalled package archives"));
+    let clean_btn = gtk4::Button::with_label(tr!("Clean Cache"));
+    clean_btn.set_valign(gtk4::Align::Center);
+    clean_row.add_suffix(&clean_btn);
+    sys_group.add(&clean_row);
+
+    let update_row = adw::ActionRow::new();
+    update_row.set_title(tr!("Update System"));
+    update_row.set_subtitle(tr!("Run pacman -Syu in a terminal"));
+    let update_btn = gtk4::Button::with_label(tr!("Open Terminal"));
+    update_btn.set_valign(gtk4::Align::Center);
+    update_row.add_suffix(&update_btn);
+    sys_group.add(&update_row);
+
+    maint_page.add(&sys_group);
+    maint_toolbar_view.set_content(Some(&maint_page));
+    content_stack.add_named(&maint_toolbar_view, Some("maintenance"));
+
+    // Sidebar navigation
     {
-        let config = rc.lock().unwrap_or_else(|e| e.into_inner());
-        for name in &config.standard_repos {
-            let row = adw::ActionRow::new();
-            row.set_title(name);
-            let sw = gtk4::Switch::new();
-            sw.set_active(*config.repositories.get(name).unwrap_or(&false));
-            sw.set_valign(gtk4::Align::Center);
-            row.add_suffix(&sw);
-            row.set_activatable_widget(Some(&sw));
-            repo_list.append(&row);
-        }
-        for (i, name) in config.third_party_repos.iter().enumerate() {
-            let row = adw::ActionRow::new();
-            row.set_title([tr!("Chaotic-AUR"), tr!("BlackArch"), tr!("ArchLinuxCN")][i]);
-            let sw = gtk4::Switch::new();
-            sw.set_active(*config.repositories.get(name).unwrap_or(&false));
-            sw.set_valign(gtk4::Align::Center);
-            row.add_suffix(&sw);
-            row.set_activatable_widget(Some(&sw));
-            third_list.append(&row);
-        }
-    }
-
-    // ── Helper: show dialog ──
-    fn inform(win: &adw::ApplicationWindow, title: &str, body: &str) {
-        let d = adw::AlertDialog::new(Some(title), Some(body));
-        d.add_response("ok", tr!("OK"));
-        d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
-        d.present(Some(win));
-    }
-
-    fn toast(win: &adw::ApplicationWindow, msg: &str) {
-        if let Some(overlay) = win.content().and_downcast::<adw::ToastOverlay>() {
-            overlay.add_toast(adw::Toast::new(msg));
-        }
-    }
-
-    fn alert(win: &adw::ApplicationWindow, title: &str, body: &str) {
-        let d = adw::AlertDialog::new(Some(title), Some(body));
-        d.add_response("ok", tr!("OK"));
-        d.present(Some(win));
-    }
-
-    // ── Loading state helper ──
-    struct LoadingWidgets {
-        spinner: gtk4::Spinner,
-        label: gtk4::Label,
-        refresh: gtk4::Button,
-        hrefresh: gtk4::Button,
-        rank: gtk4::Button,
-        sync: gtk4::Button,
-        clean: gtk4::Button,
-        avail: gtk4::Button,
-        http: gtk4::CheckButton,
-        https: gtk4::CheckButton,
-        ipv4: gtk4::CheckButton,
-        ipv6: gtk4::CheckButton,
-        status: gtk4::Switch,
-        country_row: adw::ActionRow,
-    }
-
-    fn set_loading(w: &LoadingWidgets, msg: &str, loading: bool) {
-        let LoadingWidgets {
-            spinner,
-            label,
-            refresh,
-            hrefresh,
-            rank,
-            sync,
-            clean,
-            avail,
-            http,
-            https,
-            ipv4,
-            ipv6,
-            status,
-            country_row,
-        } = w;
-        spinner.set_spinning(loading);
-        label.set_text(msg);
-        refresh.set_sensitive(!loading);
-        hrefresh.set_sensitive(!loading);
-        rank.set_sensitive(!loading);
-        sync.set_sensitive(!loading);
-        clean.set_sensitive(!loading);
-        avail.set_sensitive(!loading);
-        http.set_sensitive(!loading);
-        https.set_sensitive(!loading);
-        ipv4.set_sensitive(!loading);
-        ipv6.set_sensitive(!loading);
-        status.set_sensitive(!loading);
-        country_row.set_sensitive(!loading);
-    }
-
-    // ── Channel message handler (main thread) ──
-    let win = window.clone();
-    let list_holder = mirror_list_holder.clone();
-    let mm_arc = mm.clone();
-    let mirror_scroll_h = mirror_scroll.clone();
-    let country_flow_h = country_flow.clone();
-    let country_row_h = country_row.clone();
-    let l_sort_dropdown = sort_dropdown.clone();
-    let loading_widgets = std::rc::Rc::new(LoadingWidgets {
-        spinner: loading_spinner.clone(),
-        label: loading_label.clone(),
-        refresh: refresh_btn.clone(),
-        hrefresh: header_refresh_btn.clone(),
-        rank: rank_btn.clone(),
-        sync: sync_btn.clone(),
-        clean: clean_btn.clone(),
-        avail: avail_btn.clone(),
-        http: http_check.clone(),
-        https: https_check.clone(),
-        ipv4: ipv4_check.clone(),
-        ipv6: ipv6_check.clone(),
-        status: status_check.clone(),
-        country_row: country_row.clone(),
-    });
-    let tx_h = tx.clone();
-    let rc_h = rc.clone();
-    let repo_list_h = repo_list.clone();
-    let repo_switches_h = repo_switches.clone();
-    let search_filter_h = search_filter.clone();
-    let l_search_entry = search_entry.clone();
-    let lw_handler = loading_widgets.clone();
-    let _msg_handler = glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-        while let Ok(msg) = rx.try_recv() {
-            let parts: Vec<&str> = msg.splitn(2, ':').collect();
-            let cmd = parts[0];
-            let rest = parts.get(1).copied().unwrap_or("");
-            match cmd {
-                "fetch_ok" => {
-                    let mgr = mm_arc.lock().unwrap_or_else(|e| e.into_inner());
-                    if let Some(list) = list_holder.borrow().as_ref() {
-                        if !mgr.mirrors.is_empty() {
-                            mirror_scroll_h.set_child(Some(list));
-                        }
-                        refresh_list_ui(list, &mgr.mirrors, &search_filter_h.borrow());
-                    }
-                    let has_mirrors = !mgr.mirrors.is_empty();
-                    l_sort_dropdown.set_sensitive(has_mirrors);
-                    l_search_entry.set_sensitive(has_mirrors);
-                    set_loading(&lw_handler, "", false);
+        let content_stack = content_stack.clone();
+        let content_page = content_page.clone();
+        let split_view = split_view.clone();
+        nav_list.connect_row_selected(move |_, row| {
+            let Some(row) = row else { return };
+            match row.index() {
+                0 => {
+                    content_stack.set_visible_child_name("active");
+                    content_page.set_title(tr!("Active Mirrorlist"));
                 }
-                "fetch_err" => {
-                    alert(&win, tr!("Fetch Failed"), rest);
-                    set_loading(&lw_handler, "", false);
+                1 => {
+                    content_stack.set_visible_child_name("discover");
+                    content_page.set_title(tr!("Find Mirrors"));
                 }
-                "rank_ok" => {
-                    let mgr = mm_arc.lock().unwrap_or_else(|e| e.into_inner());
-                    if let Some(list) = list_holder.borrow().as_ref() {
-                        refresh_list_ui(list, &mgr.mirrors, &search_filter_h.borrow());
-                    }
-                    set_loading(&lw_handler, "", false);
+                2 => {
+                    content_stack.set_visible_child_name("dev");
+                    content_page.set_title(tr!("Developer Mirrors"));
                 }
-                "rank_err" => {
-                    alert(&win, tr!("Ranking Error"), rest);
-                    set_loading(&lw_handler, "", false);
+                3 => {
+                    content_stack.set_visible_child_name("repos");
+                    content_page.set_title(tr!("Repositories"));
                 }
-                "cntry" => {
-                    let list: Vec<&str> = rest.split(',').collect();
-                    clear_country_flow(&country_flow_h);
-                    let world = add_country_worldwide_toggle(&country_flow_h, &country_row_h);
-                    for c in list {
-                        if !c.is_empty() {
-                            add_country_toggle(&country_flow_h, &world, &country_row_h, c);
-                        }
-                    }
-                }
-                "err" => alert(&win, tr!("Error"), rest),
-                "toggle_done" => {
-                    if let Some(state) = repo_switches_h.borrow().get(rest) {
-                        state.sw.set_sensitive(true);
-                        state.busy.store(false, std::sync::atomic::Ordering::SeqCst);
-                    }
-                }
-                "toggle_fail" => {
-                    if let Some((name, rest2)) = rest.split_once(':') {
-                        if let Some((revert, msg)) = rest2.split_once(':') {
-                            if let Ok(flag) = revert.parse::<bool>() {
-                                if let Some(state) = repo_switches_h.borrow().get(name) {
-                                    state.sw.set_active(flag);
-                                    state.sw.set_sensitive(true);
-                                    state.busy.store(false, std::sync::atomic::Ordering::SeqCst);
-                                }
-                            }
-                            alert(&win, tr!("Error"), msg);
-                        }
-                    }
-                }
-                "repo_added" => {
-                    let name = rest.to_string();
-                    let row = adw::ActionRow::new();
-                    row.set_title(&name);
-                    let sw = gtk4::Switch::new();
-                    sw.set_active(true);
-                    sw.set_valign(gtk4::Align::Center);
-                    row.add_suffix(&sw);
-                    row.set_activatable_widget(Some(&sw));
-                    repo_list_h.append(&row);
-                    connect_repo_switch(
-                        &sw,
-                        &name,
-                        rc_h.clone(),
-                        tx_h.clone(),
-                        false,
-                        &repo_switches_h,
-                    );
-                    inform(
-                        &win,
-                        tr!("Repository Added"),
-                        &format!(
-                            "{} {}\n{}",
-                            tr!("Added repository:"),
-                            name,
-                            tr!("Sync repositories to use it")
-                        ),
-                    );
+                4 => {
+                    content_stack.set_visible_child_name("maintenance");
+                    content_page.set_title(tr!("Maintenance"));
                 }
                 _ => {}
             }
-        }
-        glib::ControlFlow::Continue
+            split_view.set_show_content(true);
+        });
+    }
+
+    let loading_widgets = Rc::new(LoadingWidgets {
+        activity: activity.clone(),
+        refresh: fetch_btn.clone(),
+        rank: rank_btn.clone(),
+        sync: sync_btn.clone(),
+        clean: clean_btn.clone(),
+        backup: backup_btn.clone(),
+        actions_menu: actions_menu_btn.clone(),
+        http: fc.http_check.clone(),
+        https: fc.https_check.clone(),
+        ipv4: fc.ipv4_check.clone(),
+        ipv6: fc.ipv6_check.clone(),
+        status: fc.status_check.clone(),
+        country_row: fc.country_row.clone(),
     });
 
-    // ── Fetch click ──
-    {
+    type RerenderSlot = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
+    let rerender_active_slot: RerenderSlot = Rc::new(RefCell::new(None));
+    let on_show_all: Rc<dyn Fn()> = {
+        let ui_state = ui_state.clone();
+        let slot = rerender_active_slot.clone();
+        Rc::new(move || {
+            ui_state.borrow_mut().show_all_rows = true;
+            if let Some(ref f) = *slot.borrow() {
+                f();
+            }
+        })
+    };
+
+    let rerender_active: Rc<dyn Fn()> = {
         let mm = mm.clone();
+        let mirror_scroll = mirror_scroll.clone();
+        let mirror_list = mirror_list.clone();
+        let active_search_filter = active_search_filter.clone();
+        let ui_state = ui_state.clone();
+        let search_entry = search_entry.clone();
+        let sort_dropdown = sort_dropdown.clone();
+        let rank_btn = rank_btn.clone();
+        let sync_btn = sync_btn.clone();
+        let status_label = status_label.clone();
+        let on_show_all = on_show_all.clone();
+        Rc::new(move || {
+            let (mirrors, has_mirrors) = {
+                let mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
+                (mgr.mirrors.clone(), !mgr.mirrors.is_empty())
+            };
+            let (show_all, loading) = {
+                let st = ui_state.borrow();
+                (st.show_all_rows, st.is_loading)
+            };
+            render_mirror_list(
+                &mirror_scroll,
+                &mirror_list,
+                &mirrors,
+                &active_search_filter.borrow(),
+                true,
+                show_all,
+                &mm,
+                &search_entry,
+                &status_label,
+                &on_show_all,
+            );
+            sort_dropdown.set_sensitive(has_mirrors);
+            search_entry.set_sensitive(has_mirrors);
+            rank_btn.set_sensitive(has_mirrors && !loading);
+            sync_btn.set_sensitive(has_mirrors && !loading);
+        })
+    };
+    *rerender_active_slot.borrow_mut() = Some(rerender_active.clone());
+
+    let rerender_discover: Rc<dyn Fn()> = {
+        let discover_scroll = discover_scroll.clone();
+        let discover_list = discover_list.clone();
+        let discovered = discovered.clone();
+        let discover_search_filter = discover_search_filter.clone();
+        let ui_state = ui_state.clone();
+        let mm = mm.clone();
+        let on_added = rerender_active.clone();
+        Rc::new(move || {
+            render_discovered_list(
+                &discover_scroll,
+                &discover_list,
+                &discovered.borrow(),
+                &discover_search_filter.borrow(),
+                ui_state.borrow().has_fetched,
+                &mm,
+                &on_added,
+            );
+        })
+    };
+
+    // Initial startup: load real active /etc/pacman.d/mirrorlist (lightweight & instant!).
+    {
+        let active = MirrorManager::load_active_mirrorlist_entries();
+        if !active.is_empty() {
+            mm.lock().unwrap_or_else(|e| e.into_inner()).mirrors = active;
+        }
+        rerender_active();
+        rerender_discover();
+    }
+
+    // Load country list in background
+    {
+        let tx = tx.clone();
+        std::thread::spawn(move || {
+            let mgr = MirrorManager::new();
+            if let Ok(countries) = mgr.fetch_countries_only() {
+                let _ = tx.send_blocking(AppEvent::CountriesLoaded(countries));
+            }
+        });
+    }
+
+    // Sidebar Tools list
+    {
+        let win = window.clone();
+        let mm = mm.clone();
+        let rr = rerender_active.clone();
+        tools_list.connect_row_activated(move |_, row| match row.index() {
+            0 => {
+                let rr = rr.clone();
+                dialogs::show_templates_dialog(&win, mm.clone(), move || rr());
+            }
+            1 => dialogs::show_history_window(&win),
+            2 => dialogs::show_about_dialog(&win),
+            _ => {}
+        });
+    }
+
+    // Stop button cancels active speed test
+    {
+        let ui_state = ui_state.clone();
+        let stop_btn_c = stop_btn.clone();
+        stop_btn.connect_clicked(move |_| {
+            ui_state.borrow().cancel_test.store(true, Ordering::Relaxed);
+            stop_btn_c.set_sensitive(false);
+        });
+    }
+
+    // Typed async event loop
+    {
+        let win = window.clone();
+        let mm_ev = mm.clone();
+        let disc_ev = discovered.clone();
+        let ui_ev = ui_state.clone();
+        let lw_ev = loading_widgets.clone();
+        let rr_active = rerender_active.clone();
+        let rr_disc = rerender_discover.clone();
+        let country_flow_ev = fc.country_flow.clone();
+        let country_row_ev = fc.country_row.clone();
+        let repo_switches_ev = repo_switches.clone();
+        let custom_list_ev = repos_view.custom_list.clone();
+        let custom_group_ev = repos_view.custom_group.clone();
+        let custom_rows_ev = custom_repo_rows.clone();
+        let rc_ev = rc.clone();
+        let tx_ev = tx.clone();
+
+        glib::spawn_future_local(async move {
+            while let Ok(event) = rx.recv().await {
+                match event {
+                    AppEvent::FetchOk { mirrors, countries } => {
+                        *disc_ev.borrow_mut() = mirrors;
+                        {
+                            let mut st = ui_ev.borrow_mut();
+                            st.has_fetched = true;
+                            st.is_loading = false;
+                        }
+                        if !countries.is_empty() {
+                            filters::populate_countries(&country_flow_ev, &country_row_ev, &countries);
+                        }
+                        let has_active = !mm_ev
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .mirrors
+                            .is_empty();
+                        set_loading(&lw_ev, "", false, has_active, false);
+                        rr_disc();
+                        toast(
+                            &win,
+                            &format!("Found {} mirrors", disc_ev.borrow().len()),
+                        );
+                    }
+                    AppEvent::FetchErr(e) => {
+                        ui_ev.borrow_mut().is_loading = false;
+                        let has_active = !mm_ev
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .mirrors
+                            .is_empty();
+                        set_loading(&lw_ev, "", false, has_active, false);
+                        alert(&win, tr!("Fetch Failed"), &e);
+                    }
+                    AppEvent::TestProgress { done, total } => {
+                        if total > 0 {
+                            let pct = done as f64 / total as f64;
+                            lw_ev
+                                .activity
+                                .set_progress(pct, &format!("{:.0}%", pct * 100.0), true);
+                        }
+                    }
+                    AppEvent::TestOk { mirrors, cancelled } => {
+                        let mode = ui_ev.borrow().sort_mode;
+                        let has_active = {
+                            let mut mgr = mm_ev.lock().unwrap_or_else(|e| e.into_inner());
+                            mgr.mirrors = mirrors;
+                            mgr.sort_by(mode);
+                            !mgr.mirrors.is_empty()
+                        };
+                        {
+                            let mut st = ui_ev.borrow_mut();
+                            st.is_loading = false;
+                            st.show_all_rows = false;
+                        }
+                        lw_ev.activity.set_stop_sensitive(true);
+                        set_loading(&lw_ev, "", false, has_active, false);
+                        rr_active();
+                        toast(
+                            &win,
+                            if cancelled {
+                                tr!("Speed test stopped")
+                            } else {
+                                tr!("Speed test complete")
+                            },
+                        );
+                    }
+                    AppEvent::AvailabilityOk { mirrors } => {
+                        let mode = ui_ev.borrow().sort_mode;
+                        let has_active = {
+                            let mut mgr = mm_ev.lock().unwrap_or_else(|e| e.into_inner());
+                            mgr.mirrors = mirrors;
+                            mgr.sort_by(mode);
+                            !mgr.mirrors.is_empty()
+                        };
+                        ui_ev.borrow_mut().is_loading = false;
+                        set_loading(&lw_ev, "", false, has_active, false);
+                        rr_active();
+                        toast(&win, tr!("Availability check complete"));
+                    }
+                    AppEvent::CountriesLoaded(list) => {
+                        filters::populate_countries(&country_flow_ev, &country_row_ev, &list);
+                    }
+                    AppEvent::ToggleDone(name) => {
+                        lw_ev.activity.stop();
+                        if let Some(state) = repo_switches_ev.borrow().get(&name) {
+                            state.sw.set_sensitive(true);
+                            state.busy.store(false, Ordering::SeqCst);
+                        }
+                    }
+                    AppEvent::ToggleFail {
+                        name,
+                        revert_to,
+                        error,
+                    } => {
+                        lw_ev.activity.stop();
+                        if let Some(state) = repo_switches_ev.borrow().get(&name) {
+                            state.sw.set_active(revert_to);
+                            state.sw.set_sensitive(true);
+                            state.busy.store(false, Ordering::SeqCst);
+                        }
+                        alert(&win, tr!("Repository Update Failed"), &error);
+                    }
+                    AppEvent::RepoAdded(name) => {
+                        lw_ev.activity.stop();
+                        let row = repos_view::build_custom_repo_row(
+                            &name,
+                            true,
+                            rc_ev.clone(),
+                            tx_ev.clone(),
+                            lw_ev.activity.clone(),
+                            &repo_switches_ev,
+                        );
+                        custom_list_ev.append(&row);
+                        custom_rows_ev.borrow_mut().insert(name.clone(), row);
+                        custom_group_ev.set_visible(true);
+                        toast(&win, &format!("{} {name}", tr!("Added repository:")));
+                    }
+                    AppEvent::RepoRemoved(name) => {
+                        lw_ev.activity.stop();
+                        if let Some(row) = custom_rows_ev.borrow_mut().remove(&name) {
+                            custom_list_ev.remove(&row);
+                        }
+                        repo_switches_ev.borrow_mut().remove(&name);
+                        custom_group_ev.set_visible(!custom_rows_ev.borrow().is_empty());
+                        toast(&win, &format!("{} {name}", tr!("Removed repository:")));
+                    }
+                    AppEvent::Error(msg) => {
+                        lw_ev.activity.stop();
+                        alert(&win, tr!("Error"), &msg);
+                    }
+                }
+            }
+        });
+    }
+
+    // Get Mirrors (Find Mirrors page)
+    {
         let tx = tx.clone();
         let win = window.clone();
-        let lw_refresh = loading_widgets.clone();
-        refresh_btn.clone().connect_clicked(move |_| {
+        let lw = loading_widgets.clone();
+        let ui_state = ui_state.clone();
+        let mm = mm.clone();
+        fetch_btn.connect_clicked(move |_| {
             let protocols: Vec<String> = [
-                http_check.is_active().then_some("http"),
-                https_check.is_active().then_some("https"),
+                fc.http_check.is_active().then_some("http"),
+                fc.https_check.is_active().then_some("https"),
             ]
             .into_iter()
             .flatten()
             .map(String::from)
             .collect();
             if protocols.is_empty() {
-                alert(
-                    &win,
-                    tr!("No Protocols"),
-                    tr!("Select at least one protocol"),
-                );
+                alert(&win, tr!("No Protocols"), tr!("Select at least one protocol"));
                 return;
             }
             let ip_versions: Vec<String> = [
-                ipv4_check.is_active().then_some("4"),
-                ipv6_check.is_active().then_some("6"),
+                fc.ipv4_check.is_active().then_some("4"),
+                fc.ipv6_check.is_active().then_some("6"),
             ]
             .into_iter()
             .flatten()
             .map(String::from)
             .collect();
             if ip_versions.is_empty() {
-                alert(
-                    &win,
-                    tr!("No IP Versions"),
-                    tr!("Select at least one IP version"),
-                );
+                alert(&win, tr!("No IP Versions"), tr!("Select at least one IP version"));
                 return;
             }
-            let countries = selected_countries(&country_flow);
-            let use_status = status_check.is_active();
+            let countries = filters::selected_countries(&fc.country_flow);
+            let use_status = fc.status_check.is_active();
+            let has_active = !mm
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .mirrors
+                .is_empty();
 
-            set_loading(&lw_refresh, tr!("Fetching mirrors..."), true);
+            ui_state.borrow_mut().is_loading = true;
+            set_loading(&lw, tr!("Fetching..."), true, has_active, false);
 
             let tx = tx.clone();
-            let mm = mm.clone();
+            let is_worldwide = countries.is_empty();
             std::thread::spawn(move || {
-                let mut mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-                match mgr.fetch_mirrors(&countries, &protocols, &ip_versions, use_status) {
+                let mut tmp = MirrorManager::new();
+                match tmp.fetch_mirrors(&countries, &protocols, &ip_versions, use_status) {
                     Ok(()) => {
-                        let count = mgr.mirrors.len();
-                        let _ = tx.send(format!("fetch_ok:{}", count));
+                        if is_worldwide {
+                            tmp.limit_top_by_score(30);
+                        }
+                        let _ = tx.send_blocking(AppEvent::FetchOk {
+                            mirrors: tmp.mirrors,
+                            countries: tmp.countries,
+                        });
                     }
                     Err(e) => {
-                        let _ = tx.send(format!("fetch_err:{}", e));
+                        let _ = tx.send_blocking(AppEvent::FetchErr(e));
                     }
                 }
             });
         });
     }
 
-    // ── Header refresh ──
-    header_refresh_btn.connect_clicked({
-        let r = refresh_btn.clone();
-        move |_| {
-            r.activate();
-        }
-    });
-
-    // ── Rank click ──
+    // Add Iranian Mirrors directly into Active Mirrorlist
     {
         let mm = mm.clone();
-        let tx = tx.clone();
-        let lw_rank = loading_widgets.clone();
-        rank_btn.clone().connect_clicked(move |_| {
-            let mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-            let old_mirrors = mgr.mirrors.clone();
-            drop(mgr);
-
-            set_loading(&lw_rank, tr!("Testing mirrors..."), true);
-
-            let tx = tx.clone();
-            let mm = mm.clone();
-            std::thread::spawn(move || {
-                let mut mirrors = old_mirrors;
-                MirrorManager::test_all_speeds_concurrent(&mut mirrors, 50);
-                {
-                    let mut mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-                    mgr.mirrors = mirrors;
-                    mgr.sort_by_speed();
-                }
-                let _ = tx.send("rank_ok:".to_string());
-            });
+        let win = window.clone();
+        let rr_active = rerender_active.clone();
+        let rr_disc = rerender_discover.clone();
+        add_iran_btn.connect_clicked(move |_| {
+            let added = mm
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .add_iran_mirrors();
+            rr_active();
+            rr_disc();
+            if added > 0 {
+                toast(&win, &format!("{} ({added})", tr!("Added Iranian mirrors")));
+            } else {
+                toast(&win, tr!("Iranian mirrors are already active"));
+            }
         });
     }
 
-    // ── Availability Click ──
+    // Test Active Mirrorlist speeds
     {
         let mm = mm.clone();
         let tx = tx.clone();
-        let lw_avail = loading_widgets.clone();
-        avail_btn.clone().connect_clicked(move |_| {
-            let mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-            if mgr.mirrors.is_empty() {
+        let lw = loading_widgets.clone();
+        let ui_state = ui_state.clone();
+        rank_btn.connect_clicked(move |_| {
+            let mut mirrors = mm
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .mirrors
+                .clone();
+            if mirrors.is_empty() {
                 return;
             }
-            let old_mirrors = mgr.mirrors.clone();
-            drop(mgr);
-
-            set_loading(&lw_avail, tr!("Checking availability..."), true);
+            let cancel = ui_state.borrow().cancel_test.clone();
+            cancel.store(false, Ordering::Relaxed);
+            ui_state.borrow_mut().is_loading = true;
+            lw.activity.set_stop_sensitive(true);
+            set_loading(&lw, "0%", true, true, true);
 
             let tx = tx.clone();
-            let mm = mm.clone();
             std::thread::spawn(move || {
-                let mut mirrors = old_mirrors;
-                MirrorManager::check_mirror_availability(&mut mirrors, 50);
-                {
-                    let mut mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-                    mgr.mirrors = mirrors;
-                }
-                let _ = tx.send("rank_ok:".to_string());
+                let last_reported = std::sync::atomic::AtomicUsize::new(0);
+                MirrorManager::test_speeds_with_progress(&mut mirrors, 64, &cancel, |done, total| {
+                    let prev = last_reported.load(Ordering::Relaxed);
+                    if done == total || done.saturating_sub(prev) >= 2 {
+                        last_reported.store(done, Ordering::Relaxed);
+                        let _ = tx.send_blocking(AppEvent::TestProgress { done, total });
+                    }
+                });
+                let cancelled = cancel.load(Ordering::Relaxed);
+                let _ = tx.send_blocking(AppEvent::TestOk { mirrors, cancelled });
             });
         });
     }
 
-    // ── Iran Blackout ──
+    // Sort & search handlers
     {
         let mm = mm.clone();
-        let mirror_list = mirror_list.clone();
-        let mirror_scroll = mirror_scroll.clone();
-        let win = window.clone();
-        let l_sort_dropdown = sort_dropdown.clone();
-        let l_rank = rank_btn.clone();
-        let sf = search_filter.clone();
-        iran_btn.connect_clicked(move |_| {
-            let mut mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-            mgr.add_iran_mirrors();
-            let count = mgr.mirrors.len();
-            mirror_scroll.set_child(Some(&mirror_list));
-            refresh_list_ui(&mirror_list, &mgr.mirrors, &sf.borrow());
-            l_sort_dropdown.set_sensitive(true);
-            l_rank.set_sensitive(true);
+        let ui_state = ui_state.clone();
+        let rr = rerender_active.clone();
+        sort_dropdown.connect_selected_notify(move |dd| {
+            let mode = SortMode::from_index(dd.selected());
+            {
+                let mut st = ui_state.borrow_mut();
+                st.sort_mode = mode;
+                st.show_all_rows = false;
+            }
+            mm.lock().unwrap_or_else(|e| e.into_inner()).sort_by(mode);
+            rr();
+        });
+    }
+    {
+        let sf = active_search_filter.clone();
+        let ui_state = ui_state.clone();
+        let rr = rerender_active.clone();
+        search_entry.connect_search_changed(move |entry| {
+            *sf.borrow_mut() = entry.text().to_string();
+            ui_state.borrow_mut().show_all_rows = false;
+            rr();
+        });
+    }
+    {
+        let sf = discover_search_filter.clone();
+        let rr = rerender_discover.clone();
+        discover_search.connect_search_changed(move |entry| {
+            *sf.borrow_mut() = entry.text().to_string();
+            rr();
+        });
+    }
+
+    // Active Mirrorlist overflow actions
+    {
+        let act_custom = gtk4::gio::SimpleAction::new("add-custom", None);
+        let mm_cm = mm.clone();
+        let win_cm = window.clone();
+        let rr_cm = rerender_active.clone();
+        let rd_cm = rerender_discover.clone();
+        act_custom.connect_activate(move |_, _| {
+            let dialog = adw::AlertDialog::new(
+                Some(tr!("Add Custom Mirror")),
+                Some(tr!("Enter a pacman mirror base URL (with or without /$repo/os/$arch).")),
+            );
+            let box_ = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
+            let url_entry = gtk4::Entry::new();
+            url_entry.set_placeholder_text(Some(tr!("https://mirror.example.com/archlinux/")));
+            let country_entry = gtk4::Entry::new();
+            country_entry.set_placeholder_text(Some(tr!("Country (optional, default: Custom)")));
+            box_.append(&url_entry);
+            box_.append(&country_entry);
+            dialog.set_extra_child(Some(&box_));
+            dialog.add_response("cancel", tr!("Cancel"));
+            dialog.add_response("add", tr!("Add"));
+            dialog.set_response_appearance("add", ResponseAppearance::Suggested);
+
+            let mm_c = mm_cm.clone();
+            let win_c = win_cm.clone();
+            let rr_c = rr_cm.clone();
+            let rd_c = rd_cm.clone();
+            dialog.connect_response(None, move |_, resp| {
+                if resp != "add" {
+                    return;
+                }
+                let res = mm_c
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .add_custom_mirror(url_entry.text().as_str(), country_entry.text().as_str());
+                match res {
+                    Ok(_) => {
+                        rr_c();
+                        rd_c();
+                        toast(&win_c, tr!("Custom mirror added"));
+                    }
+                    Err(e) => alert(&win_c, tr!("Invalid Mirror"), &e),
+                }
+            });
+            dialog.present(Some(&win_cm));
+        });
+        window.add_action(&act_custom);
+
+        let act_best = gtk4::gio::SimpleAction::new("best-setup", None);
+        let mm_b = mm.clone();
+        let win_b = window.clone();
+        let rr_b = rerender_active.clone();
+        act_best.connect_activate(move |_, _| {
+            let selected = {
+                let mut mgr = mm_b.lock().unwrap_or_else(|e| e.into_inner());
+                if mgr.mirrors.is_empty() {
+                    return;
+                }
+                mgr.auto_optimize()
+            };
+            rr_b();
+            let list: Vec<String> = selected
+                .iter()
+                .map(|m| format!("- {} ({})", m.url, m.country))
+                .collect();
             inform(
-                &win,
-                tr!("Iran Blackout Added"),
+                &win_b,
+                tr!("Best Setup Applied"),
                 &format!(
-                    "{}\n\n{} {}",
-                    tr!("Added 3 Iranian mirrors."),
-                    tr!("Total mirrors:"),
-                    count
+                    "{}\n\n{}",
+                    tr!("Selected top mirrors across countries:"),
+                    list.join("\n")
                 ),
             );
         });
-    }
+        window.add_action(&act_best);
 
-    // ── Share ──
-    {
-        let mm = mm.clone();
-        let win = window.clone();
-        share_btn.connect_clicked(move |_| {
-            let content = {
-                let mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-                sync_manager::SyncManager::generate_share_content(&mgr.mirrors)
-            };
+        let act_avail = gtk4::gio::SimpleAction::new("check-avail", None);
+        let mm_a = mm.clone();
+        let tx_a = tx.clone();
+        let lw_a = loading_widgets.clone();
+        let ui_a = ui_state.clone();
+        act_avail.connect_activate(move |_, _| {
+            let mut mirrors = mm_a
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .mirrors
+                .clone();
+            if mirrors.is_empty() {
+                return;
+            }
+            ui_a.borrow_mut().is_loading = true;
+            set_loading(&lw_a, tr!("Checking availability..."), true, true, false);
+            let tx = tx_a.clone();
+            std::thread::spawn(move || {
+                MirrorManager::check_mirror_availability(&mut mirrors, 64);
+                let _ = tx.send_blocking(AppEvent::AvailabilityOk { mirrors });
+            });
+        });
+        window.add_action(&act_avail);
+
+        let act_raw = gtk4::gio::SimpleAction::new("edit-raw", None);
+        let win_r = window.clone();
+        let mm_r = mm.clone();
+        let rr_r = rerender_active.clone();
+        let rd_r = rerender_discover.clone();
+        act_raw.connect_activate(move |_, _| {
+            let mm_c = mm_r.clone();
+            let rr_c = rr_r.clone();
+            let rd_c = rd_r.clone();
+            mirrorlist_editor::show_raw_editor_dialog(
+                &win_r,
+                Rc::new(move || {
+                    mm_c.lock().unwrap_or_else(|e| e.into_inner()).mirrors =
+                        MirrorManager::load_active_mirrorlist_entries();
+                    rr_c();
+                    rd_c();
+                }),
+            );
+        });
+        window.add_action(&act_raw);
+
+        let act_reload = gtk4::gio::SimpleAction::new("reload-disk", None);
+        let mm_l = mm.clone();
+        let win_l = window.clone();
+        let rr_l = rerender_active.clone();
+        let rd_l = rerender_discover.clone();
+        act_reload.connect_activate(move |_, _| {
+            mm_l.lock().unwrap_or_else(|e| e.into_inner()).mirrors =
+                MirrorManager::load_active_mirrorlist_entries();
+            rr_l();
+            rd_l();
+            toast(&win_l, tr!("Reloaded /etc/pacman.d/mirrorlist"));
+        });
+        window.add_action(&act_reload);
+
+        let act_copy = gtk4::gio::SimpleAction::new("copy-config", None);
+        let mm_c = mm.clone();
+        let win_c = window.clone();
+        act_copy.connect_activate(move |_, _| {
+            let content = sync_manager::SyncManager::generate_share_content(
+                &mm_c.lock().unwrap_or_else(|e| e.into_inner()).mirrors,
+            );
             if content.is_empty() {
-                alert(
-                    &win,
-                    tr!("Nothing to Share"),
-                    tr!("No mirrors configured yet"),
-                );
+                toast(&win_c, tr!("No mirrors configured yet"));
                 return;
             }
             if let Some(display) = gtk4::gdk::Display::default() {
                 display.clipboard().set_text(&content);
             }
-            inform(
-                &win,
-                tr!("Copied!"),
-                tr!("Mirror configuration copied to clipboard"),
-            );
-            toast(&win, tr!("Mirror configuration copied to clipboard"));
+            toast(&win_c, tr!("Mirrorlist copied to clipboard"));
         });
+        window.add_action(&act_copy);
+
+        let act_en = gtk4::gio::SimpleAction::new("enable-all", None);
+        let mm_e = mm.clone();
+        let rr_e = rerender_active.clone();
+        act_en.connect_activate(move |_, _| {
+            for m in &mut mm_e.lock().unwrap_or_else(|e| e.into_inner()).mirrors {
+                m.enabled = true;
+            }
+            rr_e();
+        });
+        window.add_action(&act_en);
+
+        let act_dis = gtk4::gio::SimpleAction::new("disable-all", None);
+        let mm_d = mm.clone();
+        let rr_d = rerender_active.clone();
+        act_dis.connect_activate(move |_, _| {
+            for m in &mut mm_d.lock().unwrap_or_else(|e| e.into_inner()).mirrors {
+                m.enabled = false;
+            }
+            rr_d();
+        });
+        window.add_action(&act_dis);
     }
 
-    // ── Enable / Disable / Selection ──
-    let sel_idx = Arc::new(std::sync::Mutex::new(None::<usize>));
-    {
-        let mm = mm.clone();
-        let list = mirror_list.clone();
-        let sel = sel_idx.clone();
-        let sf = search_filter.clone();
-        enable_btn.connect_clicked(move |_| {
-            let idx = *sel.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(idx) = idx {
-                if let Ok(mut mgr) = mm.try_lock() {
-                    if idx < mgr.mirrors.len() {
-                        mgr.mirrors[idx].enabled = true;
-                        refresh_list_ui(&list, &mgr.mirrors, &sf.borrow());
-                    }
-                }
-            }
-        });
-    }
-    {
-        let mm = mm.clone();
-        let list = mirror_list.clone();
-        let sel = sel_idx.clone();
-        let sf = search_filter.clone();
-        disable_btn.connect_clicked(move |_| {
-            let idx = *sel.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(idx) = idx {
-                if let Ok(mut mgr) = mm.try_lock() {
-                    if idx < mgr.mirrors.len() {
-                        mgr.mirrors[idx].enabled = false;
-                        refresh_list_ui(&list, &mgr.mirrors, &sf.borrow());
-                    }
-                }
-            }
-        });
-    }
-
-    {
-        let sel = sel_idx.clone();
-        mirror_list.connect_row_selected(move |_, row| {
-            *sel.lock().unwrap_or_else(|e| e.into_inner()) = row.map(|r| r.index() as usize);
-            enable_btn.set_sensitive(row.is_some());
-            disable_btn.set_sensitive(row.is_some());
-        });
-    }
-
-    // ── Sort DropDown ──
-    {
-        let mm = mm.clone();
-        let list = mirror_list.clone();
-        let sf = search_filter.clone();
-        sort_dropdown.connect_selected_notify(move |dd| {
-            if let Ok(mut mgr) = mm.try_lock() {
-                match dd.selected() {
-                    0 => mgr.sort_by_speed(),
-                    1 => mgr.sort_by_score(),
-                    2 => mgr.sort_by_country(),
-                    3 => mgr.sort_by_age(),
-                    4 => mgr.sort_by_reliability(),
-                    _ => {}
-                }
-                refresh_list_ui(&list, &mgr.mirrors, &sf.borrow());
-            }
-        });
-    }
-
-    // ── Enable All / Disable All ──
-    {
-        let mm = mm.clone();
-        let list = mirror_list.clone();
-        let sf = search_filter.clone();
-        enable_all_btn.connect_clicked(move |_| {
-            if let Ok(mut mgr) = mm.try_lock() {
-                for m in &mut mgr.mirrors {
-                    m.enabled = true;
-                }
-                refresh_list_ui(&list, &mgr.mirrors, &sf.borrow());
-            }
-        });
-    }
-    {
-        let mm = mm.clone();
-        let list = mirror_list.clone();
-        let sf = search_filter.clone();
-        disable_all_btn.connect_clicked(move |_| {
-            if let Ok(mut mgr) = mm.try_lock() {
-                for m in &mut mgr.mirrors {
-                    m.enabled = false;
-                }
-                refresh_list_ui(&list, &mgr.mirrors, &sf.borrow());
-            }
-        });
-    }
-
-    // ── Search filter ──
-    {
-        let mm = mm.clone();
-        let list = mirror_list.clone();
-        let sf = search_filter.clone();
-        search_entry.connect_search_changed(move |entry| {
-            *sf.borrow_mut() = entry.text().to_string();
-            if let Ok(mgr) = mm.try_lock() {
-                refresh_list_ui(&list, &mgr.mirrors, &sf.borrow());
-            }
-        });
-    }
-
-    // ── Best Setup ──
-    {
-        let mm = mm.clone();
-        let list = mirror_list.clone();
-        let win = window.clone();
-        let mirror_scroll = mirror_scroll.clone();
-        let l_sort_dropdown = sort_dropdown.clone();
-        let l_rank = rank_btn.clone();
-        let sf = search_filter.clone();
-        best_setup_btn.connect_clicked(move |_| {
-            let mut mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-            if mgr.mirrors.is_empty() {
-                alert(
-                    &win,
-                    tr!("No Mirrors"),
-                    tr!("Fetch mirrors first before running Best Setup."),
-                );
-                return;
-            }
-            let selected = mgr.auto_optimize();
-            mirror_scroll.set_child(Some(&list));
-            refresh_list_ui(&list, &mgr.mirrors, &sf.borrow());
-            l_sort_dropdown.set_sensitive(true);
-            l_rank.set_sensitive(true);
-            let mirror_urls: Vec<String> = selected
-                .iter()
-                .map(|m| format!("• {} ({})", m.url, m.country))
-                .collect();
-            inform(
-                &win,
-                tr!("Best Setup Applied"),
-                &format!(
-                    "{}\n\n{}",
-                    tr!("Selected top optimal mirrors across countries:"),
-                    mirror_urls.join("\n")
-                ),
-            );
-        });
-    }
-
-    // ── Sync ──
+    // Sync Active Mirrorlist
     {
         let mm = mm.clone();
         let win = window.clone();
-
-        let lw_sync = loading_widgets.clone();
-        sync_btn.clone().connect_clicked(move |_| {
+        let lw = loading_widgets.clone();
+        let ui_state = ui_state.clone();
+        sync_btn.connect_clicked(move |_| {
             let current = MirrorManager::read_current_mirrorlist();
-            let proposed = {
-                let mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-                mgr.generate_mirrorlist_content()
-            };
-
-            let win = win.clone();
-            let mm = mm.clone();
-
-            let win_for_diff = win.clone();
-            let lw_diff = lw_sync.clone();
-            let p_loading_widgets = lw_diff.clone();
-            show_diff_dialog(&win_for_diff, &current, &proposed, move || {
-                let win_dialog = win.clone();
-                set_loading(&lw_diff, "Saving mirrorlist...", true);
-
+            let proposed = mm
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .generate_mirrorlist_content();
+            let win_c = win.clone();
+            let mm_c = mm.clone();
+            let lw_c = lw.clone();
+            let ui_c = ui_state.clone();
+            dialogs::show_diff_dialog(&win, &current, &proposed, move || {
+                ui_c.borrow_mut().is_loading = true;
+                set_loading(&lw_c, tr!("Saving and syncing..."), true, true, false);
                 let dialog = adw::AlertDialog::new(
                     Some(tr!("Syncing Repositories")),
                     Some(tr!("Saving mirrorlist and refreshing package databases...")),
                 );
-                dialog.add_response("cancel", tr!("Cancel"));
-                let progress = gtk4::ProgressBar::new();
-                progress.set_pulse_step(0.1);
-                dialog.set_extra_child(Some(&progress));
-                dialog.present(Some(&win_dialog));
+                let spinner = gtk4::Spinner::new();
+                spinner.set_spinning(true);
+                spinner.set_halign(gtk4::Align::Center);
+                dialog.set_extra_child(Some(&spinner));
+                dialog.present(Some(&win_c));
 
-                let sync_result: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
-
-                let result_check = sync_result.clone();
-                let p_win = win.clone();
-                let pulse_widgets = p_loading_widgets.clone();
-                let _pulse =
-                    glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-                        progress.pulse();
-                        if let Some(ref msg) =
-                            *result_check.lock().unwrap_or_else(|e| e.into_inner())
-                        {
-                            dialog.close();
-                            set_loading(&pulse_widgets, "", false);
-                            if msg == "ok" {
-                                inform(
-                                    &p_win,
-                                    tr!("Success"),
-                                    tr!("Mirrorlist saved and repositories synced successfully"),
-                                );
-                            } else {
-                                alert(&p_win, tr!("Sync Failed"), msg);
-                            }
-                            glib::ControlFlow::Break
-                        } else {
-                            glib::ControlFlow::Continue
-                        }
-                    });
-
-                let sync_result = sync_result.clone();
-                let mm = mm.clone();
+                let (stx, srx) = async_channel::bounded::<Result<(), String>>(1);
+                let mm_t = mm_c.clone();
                 std::thread::spawn(move || {
-                    let result = {
-                        let mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-                        mgr.save_mirrorlist()
-                    };
-                    let msg = match result {
-                        Ok(()) => match sync_manager::SyncManager::sync_repositories() {
-                            Ok(_) => "ok".to_string(),
-                            Err(e) => format!("sync_err:{e}"),
-                        },
-                        Err(e) => format!("err:{e}"),
-                    };
-                    *sync_result.lock().unwrap_or_else(|e| e.into_inner()) = Some(msg);
+                    let res = mm_t
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .save_mirrorlist()
+                        .and_then(|()| sync_manager::SyncManager::sync_repositories().map(|_| ()));
+                    let _ = stx.send_blocking(res);
+                });
+
+                let win_d = win_c.clone();
+                let lw_d = lw_c.clone();
+                let ui_d = ui_c.clone();
+                glib::spawn_future_local(async move {
+                    if let Ok(res) = srx.recv().await {
+                        dialog.close();
+                        ui_d.borrow_mut().is_loading = false;
+                        set_loading(&lw_d, "", false, true, false);
+                        match res {
+                            Ok(()) => toast(&win_d, tr!("Mirrorlist saved and synced")),
+                            Err(e) => alert(&win_d, tr!("Sync Failed"), &e),
+                        }
+                    }
                 });
             });
         });
     }
 
-    // ── Update ──
+    // Maintenance actions
     {
         let win = window.clone();
         update_btn.connect_clicked(move |_| {
             let d = adw::AlertDialog::new(
                 Some(tr!("Update System?")),
-                Some(tr!("This will update all system packages. Continue?")),
+                Some(tr!("This will open a terminal and run pacman -Syu.")),
             );
             d.add_response("cancel", tr!("Cancel"));
-            d.add_response("update", tr!("Update"));
-            d.set_response_appearance("update", ResponseAppearance::Destructive);
+            d.add_response("update", tr!("Open Terminal"));
+            d.set_response_appearance("update", ResponseAppearance::Suggested);
             d.connect_response(None, move |_, resp| {
                 if resp == "update" {
                     utils::open_terminal_with_command("pkexec pacman -Syu");
@@ -1310,330 +1229,74 @@ fn build_ui(app: &adw::Application) {
             d.present(Some(&win));
         });
     }
-
-    // ── Clean cache ──
     {
         let win = window.clone();
-        clean_btn.connect_clicked(move |_| {
-            let dialog = adw::AlertDialog::new(
-                Some(tr!("Cleaning Cache")),
-                Some(tr!("Removing old package files from cache...")),
-            );
-            let progress = gtk4::ProgressBar::new();
-            progress.set_pulse_step(0.1);
-            dialog.set_extra_child(Some(&progress));
-            dialog.present(Some(&win));
-
-            let result: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
-            let result_check = result.clone();
-            let win_c = win.clone();
-            let _pulse =
-                glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-                    progress.pulse();
-                    if let Some(ref msg) = *result_check.lock().unwrap_or_else(|e| e.into_inner()) {
-                        dialog.close();
-                        if msg == "ok" {
-                            inform(
-                                &win_c,
-                                tr!("Success"),
-                                tr!("Package cache cleaned successfully"),
-                            );
-                        } else {
-                            alert(&win_c, tr!("Cache Clean Failed"), msg);
-                        }
-                        glib::ControlFlow::Break
-                    } else {
-                        glib::ControlFlow::Continue
-                    }
-                });
-
-            std::thread::spawn(move || {
-                let msg = match sync_manager::SyncManager::clean_cache() {
-                    Ok(_) => "ok".to_string(),
-                    Err(e) => e,
-                };
-                *result.lock().unwrap_or_else(|e| e.into_inner()) = Some(msg);
-            });
-        });
-    }
-
-    // ── Backup ──
-    {
-        let win = window.clone();
-        backup_btn.connect_clicked(move |_| {
-            let dialog = adw::AlertDialog::new(
-                Some(tr!("Backing Up")),
-                Some(tr!("Creating timestamped backup of mirrorlist...")),
-            );
-            let progress = gtk4::ProgressBar::new();
-            progress.set_pulse_step(0.1);
-            dialog.set_extra_child(Some(&progress));
-            dialog.present(Some(&win));
-
-            let result: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
-            let result_check = result.clone();
-            let win_c = win.clone();
-            let _pulse =
-                glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-                    progress.pulse();
-                    if let Some(ref msg) = *result_check.lock().unwrap_or_else(|e| e.into_inner()) {
-                        dialog.close();
-                        if msg == "ok" {
-                            inform(
-                                &win_c,
-                                tr!("Success"),
-                                tr!("Mirrorlist backup created successfully"),
-                            );
-                        } else {
-                            alert(&win_c, tr!("Backup Failed"), msg);
-                        }
-                        glib::ControlFlow::Break
-                    } else {
-                        glib::ControlFlow::Continue
-                    }
-                });
-
-            std::thread::spawn(move || {
-                let msg = match sync_manager::SyncManager::backup_mirrorlist() {
-                    Ok(_) => "ok".to_string(),
-                    Err(e) => e,
-                };
-                *result.lock().unwrap_or_else(|e| e.into_inner()) = Some(msg);
-            });
-        });
-    }
-
-    // ── Add Repository ──
-    {
-        let rc = rc.clone();
-        let tx = tx.clone();
-        let win = window.clone();
-        add_repo_btn.connect_clicked(move |_| {
-            let dialog = adw::AlertDialog::new(
-                Some(tr!("Add Repository")),
-                Some(tr!("Enter a repository name and server URL")),
-            );
-
-            let content = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
-            let name_entry = gtk4::Entry::new();
-            name_entry.set_placeholder_text(Some(tr!("Repository name (e.g. myrepo)")));
-            let url_entry = gtk4::Entry::new();
-            url_entry.set_placeholder_text(Some(tr!(
-                "Server URL (e.g. https://mirror.example.com/archlinux/$repo/os/$arch)"
-            )));
-
-            let siglevel_label = gtk4::Label::new(Some(tr!("SigLevel")));
-            siglevel_label.set_halign(gtk4::Align::Start);
-            let siglevel_model = gtk4::StringList::new(&[
-                "",
-                "Never",
-                "Optional",
-                "Required",
-                "Optional TrustAll",
-                "Required TrustAll",
-                "Optional TrustedOnly",
-                "Required TrustedOnly",
-            ]);
-            let siglevel_dropdown =
-                gtk4::DropDown::new(Some(siglevel_model.clone()), None::<&gtk4::Expression>);
-            siglevel_dropdown.set_selected(4); // "Optional TrustAll"
-            content.append(&name_entry);
-            content.append(&url_entry);
-            content.append(&siglevel_label);
-            content.append(&siglevel_dropdown);
-            dialog.set_extra_child(Some(&content));
-
-            dialog.add_response("cancel", tr!("Cancel"));
-            dialog.add_response("add", tr!("Add"));
-            dialog.set_response_appearance("add", ResponseAppearance::Suggested);
-
-            let name_entry = name_entry.clone();
-            let url_entry = url_entry.clone();
-            let siglevel_dropdown = siglevel_dropdown.clone();
-            let siglevel_model = siglevel_model.clone();
-            let rc = rc.clone();
-            let tx = tx.clone();
-            dialog.connect_response(None, move |_, resp| {
-                if resp != "add" {
-                    return;
-                }
-                let name = name_entry.text().to_string();
-                let url = url_entry.text().to_string();
-                let siglevel = siglevel_model
-                    .string(siglevel_dropdown.selected())
-                    .map(|s| s.to_string())
-                    .unwrap_or_default();
-
-                let rc = rc.clone();
-                let tx = tx.clone();
-                let name = name.clone();
-                std::thread::spawn(move || {
-                    let result = rc
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .add_repository(&name, &url, &siglevel);
-                    match result {
-                        Ok(()) => {
-                            let _ = tx.send(format!("repo_added:{name}"));
-                        }
-                        Err(e) => {
-                            let _ = tx.send(format!("err:{e}"));
-                        }
-                    }
-                });
-            });
-
-            dialog.present(Some(&win));
-        });
-    }
-
-    // ── Templates ──
-    {
-        let win = window.clone();
+        let lw = loading_widgets.clone();
         let mm = mm.clone();
-        let list_holder = mirror_list_holder.clone();
-        let sf = search_filter.clone();
-        templates_btn.connect_clicked(move |_| {
-            show_templates_dialog(&win, mm.clone(), list_holder.clone(), sf.clone());
+        clean_btn.connect_clicked(move |_| {
+            let has_mirrors = !mm
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .mirrors
+                .is_empty();
+            set_loading(&lw, tr!("Cleaning cache..."), true, has_mirrors, false);
+            let (stx, srx) = async_channel::bounded::<Result<(), String>>(1);
+            std::thread::spawn(move || {
+                let _ = stx.send_blocking(sync_manager::SyncManager::clean_cache().map(|_| ()));
+            });
+            let win_d = win.clone();
+            let lw_d = lw.clone();
+            glib::spawn_future_local(async move {
+                if let Ok(res) = srx.recv().await {
+                    set_loading(&lw_d, "", false, has_mirrors, false);
+                    match res {
+                        Ok(()) => toast(&win_d, tr!("Package cache cleaned")),
+                        Err(e) => alert(&win_d, tr!("Cache Clean Failed"), &e),
+                    }
+                }
+            });
         });
     }
-
-    // ── History ──
     {
         let win = window.clone();
-        history_btn.connect_clicked(move |_| {
-            show_history_window(&win);
-        });
-    }
-
-    // ── Settings ──
-    {
-        let bottom_sheet = bottom_sheet.clone();
-        settings_btn.connect_clicked(move |_| {
-            pacman_settings::show_settings_sheet(&bottom_sheet);
-        });
-    }
-
-    // ── About ──
-    {
-        let win = window.clone();
-        about_btn.connect_clicked(move |_| {
-            let a = adw::AboutDialog::new();
-            a.set_application_name(tr!("Parch Repository Manager"));
-            a.set_application_icon("com.parchlinux.mirrorman");
-            a.set_version(env!("CARGO_PKG_VERSION"));
-            a.set_developer_name(tr!("Parch GNU/Linux Team"));
-            a.set_website("https://parchlinux.com");
-            a.set_copyright(tr!("Copyright 2026 Parch GNU/Linux Team"));
-            a.set_license_type(gtk4::License::Gpl30);
-            a.set_release_notes(tr!("<p>Version 0.6.0 (2026)</p>
-<ul>
-<li>Added mirrorman-dev standalone GNOME HIG GUI for programmer package managers</li>
-<li>Added support for pip, npm, cargo, go, gem, and composer mirrors</li>
-<li>Integrated curated mirrors from Mirava Org and official registries</li>
-<li>Added mirrorman-cli dev subcommands for headless automation</li>
-</ul>"));
-            a.present(Some(&win));
-        });
-    }
-
-    // ── Repo list toggles ──
-    for is_third in [false, true] {
-        let list: &gtk4::ListBox = if is_third { &third_list } else { &repo_list };
-        let rc = rc.clone();
-        let tx = tx.clone();
-
-        for i in 0.. {
-            let row = match list.row_at_index(i) {
-                Some(r) => r,
-                None => break,
-            };
-            let row = row.downcast::<adw::ActionRow>().expect("ActionRow");
-            let row_title = row.title().to_string();
-            let name = if is_third {
-                let cfg = rc.lock().unwrap_or_else(|e| e.into_inner());
-                cfg.third_party_repos
-                    .get(i as usize)
-                    .cloned()
-                    .unwrap_or(row_title)
-            } else {
-                row_title
-            };
-            if let Some(sw) = row.activatable_widget().and_downcast::<gtk4::Switch>() {
-                connect_repo_switch(&sw, &name, rc.clone(), tx.clone(), is_third, &repo_switches);
-            }
-        }
-    }
-
-    // ── Auto-refresh timer ──
-    {
-        let refresh_btn = refresh_btn.clone();
-        let refresh_btn_source = refresh_btn.clone();
-        let auto_refresh_source = auto_refresh_source_id.clone();
-        let interval_row = auto_refresh_interval_row.clone();
-        auto_refresh_switch.connect_state_set(move |_sw, active| {
-            if active {
-                interval_row.set_sensitive(true);
-                let interval_secs = match interval_row.selected() {
-                    0 => 300,
-                    1 => 900,
-                    2 => 1800,
-                    3 => 3600,
-                    4 => 7200,
-                    5 => 21600,
-                    _ => 3600,
-                };
-                let btn = refresh_btn_source.clone();
-                let source = glib::timeout_add_seconds_local(interval_secs, move || {
-                    btn.emit_clicked();
-                    glib::ControlFlow::Continue
-                });
-                auto_refresh_source.set(Some(source));
-            } else {
-                interval_row.set_sensitive(false);
-                if let Some(source) = auto_refresh_source.take() {
-                    source.remove();
+        let lw = loading_widgets.clone();
+        let mm = mm.clone();
+        backup_btn.connect_clicked(move |_| {
+            let has_mirrors = !mm
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .mirrors
+                .is_empty();
+            set_loading(&lw, tr!("Creating backup..."), true, has_mirrors, false);
+            let (stx, srx) = async_channel::bounded::<Result<String, String>>(1);
+            std::thread::spawn(move || {
+                let _ = stx.send_blocking(sync_manager::SyncManager::backup_mirrorlist());
+            });
+            let win_d = win.clone();
+            let lw_d = lw.clone();
+            glib::spawn_future_local(async move {
+                if let Ok(res) = srx.recv().await {
+                    set_loading(&lw_d, "", false, has_mirrors, false);
+                    match res {
+                        Ok(path) => toast(&win_d, &format!("{} {path}", tr!("Backup created:"))),
+                        Err(e) => alert(&win_d, tr!("Backup Failed"), &e),
+                    }
                 }
-            }
-            glib::Propagation::Proceed
-        });
-        let auto_refresh_source2 = auto_refresh_source_id.clone();
-        let refresh_btn_source2 = refresh_btn.clone();
-        auto_refresh_interval_row.connect_selected_notify(move |combo| {
-            if auto_refresh_switch.is_active() {
-                if let Some(source) = auto_refresh_source2.take() {
-                    source.remove();
-                }
-                let interval_secs = match combo.selected() {
-                    0 => 300,
-                    1 => 900,
-                    2 => 1800,
-                    3 => 3600,
-                    4 => 7200,
-                    5 => 21600,
-                    _ => 3600,
-                };
-                let btn = refresh_btn_source2.clone();
-                let source = glib::timeout_add_seconds_local(interval_secs, move || {
-                    btn.emit_clicked();
-                    glib::ControlFlow::Continue
-                });
-                auto_refresh_source2.set(Some(source));
-            }
+            });
         });
     }
 
-    // ── Keyboard shortcuts ──
+    // Keyboard shortcuts
     {
         let key_controller = gtk4::EventControllerKey::new();
-        let refresh_btn_c = refresh_btn.clone();
+        let fetch_btn_c = fetch_btn.clone();
         let sync_btn_c = sync_btn.clone();
         let search_entry_c = search_entry.clone();
         key_controller.connect_key_pressed(move |_, key, _, modifiers| {
             if modifiers.contains(gtk4::gdk::ModifierType::CONTROL_MASK) {
                 match key {
                     gtk4::gdk::Key::r => {
-                        refresh_btn_c.emit_clicked();
+                        fetch_btn_c.emit_clicked();
                         return glib::Propagation::Stop;
                     }
                     gtk4::gdk::Key::s => {
@@ -1652,453 +1315,16 @@ fn build_ui(app: &adw::Application) {
         window.add_controller(key_controller);
     }
 
-    // ── Save window state on close ──
-    {
-        window.connect_close_request(move |w| {
-            let (w, h) = w.default_size();
-            let state_dir = glib::user_config_dir().join("mirrorman");
-            let _ = std::fs::create_dir_all(&state_dir);
-            let _ = std::fs::write(state_dir.join("window-state"), format!("{w},{h}"));
-            glib::Propagation::Proceed
-        });
-    }
-
-    // ── Load country list at startup ──
-    {
-        let tx = tx.clone();
-        std::thread::spawn(move || {
-            let mgr = MirrorManager::new();
-            if let Ok(countries) = mgr.fetch_countries_only() {
-                let msg = format!("cntry:{}", countries.join(","));
-                let _ = tx.send(msg);
-            }
-        });
-    }
+    // Save window size on close
+    window.connect_close_request(move |w| {
+        let (w, h) = w.default_size();
+        let state_dir = glib::user_config_dir().join("mirrorman");
+        let _ = std::fs::create_dir_all(&state_dir);
+        let _ = std::fs::write(state_dir.join("window-state"), format!("{w},{h}"));
+        glib::Propagation::Proceed
+    });
 
     window.present();
-}
-
-fn refresh_list_ui(list: &gtk4::ListBox, mirrors: &[Mirror], filter: &str) {
-    while let Some(c) = list.first_child() {
-        list.remove(&c);
-    }
-    let filter_lower = filter.to_lowercase();
-    for m in mirrors {
-        if !filter_lower.is_empty() {
-            let url_match = m.url.to_lowercase().contains(&filter_lower);
-            let country_match = m.country.to_lowercase().contains(&filter_lower);
-            let protocol_match = m.protocol.to_lowercase().contains(&filter_lower);
-            if !url_match && !country_match && !protocol_match {
-                continue;
-            }
-        }
-        let row = adw::ActionRow::new();
-        row.set_title(&m.url);
-        let ip_display = {
-            let mut ips = vec![];
-            if m.ipv4 {
-                ips.push(tr!("IPv4"));
-            }
-            if m.ipv6 {
-                ips.push(tr!("IPv6"));
-            }
-            if ips.is_empty() {
-                String::new()
-            } else {
-                format!("🌐 {}", ips.join("/"))
-            }
-        };
-        let speed_str = match m.speed {
-            Some(s) if s < 100.0 => format!("🟢 {:.0}ms", s),
-            Some(s) if s < 300.0 => format!("🟡 {:.0}ms", s),
-            Some(s) => format!("🔴 {:.0}ms", s),
-            None => format!("{} {}", "⚪", tr!("Not tested")),
-        };
-        let health_str = match (m.score, m.completion_pct) {
-            (Some(score), Some(cp)) => {
-                let cp_pct = if cp <= 1.0 { cp * 100.0 } else { cp };
-                let health_icon = if score < 1.5 && cp_pct >= 95.0 {
-                    "🟢"
-                } else if score < 3.0 || cp_pct >= 80.0 {
-                    "🟡"
-                } else {
-                    "🔴"
-                };
-                format!("{health_icon} Score: {:.1} • {:.0}%", score, cp_pct)
-            }
-            (Some(score), None) => format!("Score: {:.1}", score),
-            (None, Some(cp)) => {
-                let cp_pct = if cp <= 1.0 { cp * 100.0 } else { cp };
-                format!("{:.0}%", cp_pct)
-            }
-            (None, None) => String::new(),
-        };
-        let mut parts = vec![
-            format!("{} {}", country_flag(&m.country_code), m.country),
-            format!("🔗 {}", m.protocol.to_uppercase()),
-            ip_display,
-            speed_str,
-        ];
-        if !health_str.is_empty() {
-            parts.push(health_str);
-        }
-        parts.push(format!(
-            "🕒 {}",
-            m.last_sync
-                .as_ref()
-                .and_then(|s| s.split('T').next())
-                .unwrap_or(tr!("Unknown"))
-        ));
-
-        row.set_subtitle(&parts.join(" • "));
-        let box_ = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        if m.enabled {
-            let ic = gtk4::Image::from_icon_name("emblem-ok-symbolic");
-            ic.add_css_class("success");
-            box_.append(&ic);
-            let lb = gtk4::Label::new(Some(tr!("Enabled")));
-            lb.add_css_class("success");
-            box_.append(&lb);
-        } else {
-            let ic = gtk4::Image::from_icon_name("window-close-symbolic");
-            ic.add_css_class("error");
-            box_.append(&ic);
-            let lb = gtk4::Label::new(Some(tr!("Disabled")));
-            lb.add_css_class("dim-label");
-            box_.append(&lb);
-        }
-        row.add_suffix(&box_);
-        list.append(&row);
-    }
-}
-
-fn show_diff_dialog<F: Fn() + 'static>(
-    parent: &adw::ApplicationWindow,
-    current: &str,
-    proposed: &str,
-    on_confirm: F,
-) {
-    let win = adw::Window::new();
-    win.set_transient_for(Some(parent));
-    win.set_modal(true);
-    win.set_title(Some(tr!("Mirrorlist Diff Preview")));
-    win.set_default_size(900, 600);
-
-    let toolbar_view = adw::ToolbarView::new();
-    win.set_content(Some(&toolbar_view));
-
-    let header = adw::HeaderBar::new();
-    toolbar_view.add_top_bar(&header);
-
-    let apply_btn = gtk4::Button::with_label(tr!("Apply & Save"));
-    apply_btn.add_css_class("suggested-action");
-    header.pack_end(&apply_btn);
-
-    let cancel_btn = gtk4::Button::with_label(tr!("Cancel"));
-    {
-        let win = win.clone();
-        cancel_btn.connect_clicked(move |_| win.destroy());
-    }
-    header.pack_start(&cancel_btn);
-
-    let paned = gtk4::Paned::new(gtk4::Orientation::Horizontal);
-    paned.set_position(450);
-    paned.set_shrink_start_child(false);
-    paned.set_shrink_end_child(false);
-    toolbar_view.set_content(Some(&paned));
-
-    let left_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
-    left_box.set_margin_top(8);
-    left_box.set_margin_bottom(8);
-    left_box.set_margin_start(8);
-    left_box.set_margin_end(8);
-    let left_label = gtk4::Label::new(Some(tr!("Current Mirrorlist (/etc/pacman.d/mirrorlist)")));
-    left_label.add_css_class("heading");
-    left_box.append(&left_label);
-
-    let left_scroll = gtk4::ScrolledWindow::new();
-    left_scroll.set_vexpand(true);
-    let left_text = gtk4::TextView::new();
-    left_text.set_editable(false);
-    left_text.set_monospace(true);
-    left_text.buffer().set_text(current);
-    left_scroll.set_child(Some(&left_text));
-    left_box.append(&left_scroll);
-    paned.set_start_child(Some(&left_box));
-
-    let right_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
-    right_box.set_margin_top(8);
-    right_box.set_margin_bottom(8);
-    right_box.set_margin_start(8);
-    right_box.set_margin_end(8);
-    let right_label = gtk4::Label::new(Some(tr!("Proposed Mirrorlist")));
-    right_label.add_css_class("heading");
-    right_box.append(&right_label);
-
-    let right_scroll = gtk4::ScrolledWindow::new();
-    right_scroll.set_vexpand(true);
-    let right_text = gtk4::TextView::new();
-    right_text.set_editable(false);
-    right_text.set_monospace(true);
-    right_text.buffer().set_text(proposed);
-    right_scroll.set_child(Some(&right_text));
-    right_box.append(&right_scroll);
-    paned.set_end_child(Some(&right_box));
-
-    let win_confirm = win.clone();
-    apply_btn.connect_clicked(move |_| {
-        win_confirm.destroy();
-        on_confirm();
-    });
-
-    win.present();
-}
-
-fn show_templates_dialog(
-    parent: &adw::ApplicationWindow,
-    mm: Arc<Mutex<MirrorManager>>,
-    mirror_list_holder: std::rc::Rc<std::cell::RefCell<Option<gtk4::ListBox>>>,
-    search_filter: std::rc::Rc<std::cell::RefCell<String>>,
-) {
-    let win = adw::Window::new();
-    win.set_transient_for(Some(parent));
-    win.set_modal(true);
-    win.set_title(Some(tr!("Mirrorlist Templates")));
-    win.set_default_size(600, 500);
-
-    let toolbar_view = adw::ToolbarView::new();
-    win.set_content(Some(&toolbar_view));
-
-    let header = adw::HeaderBar::new();
-    toolbar_view.add_top_bar(&header);
-
-    let save_tpl_btn = gtk4::Button::with_label(tr!("Save Profile"));
-    save_tpl_btn.add_css_class("suggested-action");
-    header.pack_start(&save_tpl_btn);
-
-    let scroll = gtk4::ScrolledWindow::new();
-    scroll.set_vexpand(true);
-    toolbar_view.set_content(Some(&scroll));
-
-    let main_box = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
-    main_box.set_margin_top(12);
-    main_box.set_margin_bottom(12);
-    main_box.set_margin_start(12);
-    main_box.set_margin_end(12);
-    scroll.set_child(Some(&main_box));
-
-    let group = adw::PreferencesGroup::new();
-    group.set_title(tr!("Saved Profiles"));
-    main_box.append(&group);
-
-    let tpl_list = gtk4::ListBox::new();
-    tpl_list.set_selection_mode(gtk4::SelectionMode::None);
-    tpl_list.add_css_class("boxed-list");
-    group.add(&tpl_list);
-
-    let populate_list = {
-        let tpl_list = tpl_list.clone();
-        let mm = mm.clone();
-        let list_holder = mirror_list_holder.clone();
-        let win = win.clone();
-        move || {
-            while let Some(c) = tpl_list.first_child() {
-                tpl_list.remove(&c);
-            }
-            let templates = templates::MirrorTemplate::list_all();
-            if templates.is_empty() {
-                let row = adw::ActionRow::new();
-                row.set_title(tr!("No Saved Profiles"));
-                row.set_subtitle(tr!(
-                    "Click 'Save Profile' to save your active mirrorlist configuration."
-                ));
-                tpl_list.append(&row);
-                return;
-            }
-            for tpl in templates {
-                let row = adw::ActionRow::new();
-                row.set_title(&tpl.name);
-                let enabled_count = tpl.mirrors.iter().filter(|m| m.enabled).count();
-                row.set_subtitle(&format!(
-                    "{} • {} {}",
-                    tpl.created_at,
-                    enabled_count,
-                    tr!("mirrors")
-                ));
-
-                let load_btn = gtk4::Button::with_label(tr!("Load"));
-                load_btn.add_css_class("flat");
-                load_btn.set_valign(gtk4::Align::Center);
-                {
-                    let mm = mm.clone();
-                    let tpl_mirrors = tpl.mirrors.clone();
-                    let list_holder = list_holder.clone();
-                    let win = win.clone();
-                    let sf = search_filter.clone();
-                    load_btn.connect_clicked(move |_| {
-                        let mut mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-                        let mut new_mirrors = Vec::new();
-                        for tm in &tpl_mirrors {
-                            new_mirrors.push(mirrorman_core::mirror_manager::Mirror {
-                                url: tm.url.clone(),
-                                country: tm.country.clone(),
-                                country_code: String::new(),
-                                protocol: tm.protocol.clone(),
-                                speed: None,
-                                last_sync: None,
-                                enabled: tm.enabled,
-                                ipv4: true,
-                                ipv6: false,
-                                completion_pct: None,
-                                score: None,
-                                duration_avg: None,
-                                duration_stddev: None,
-                            });
-                        }
-                        mgr.mirrors = new_mirrors;
-                        if let Some(list) = list_holder.borrow().as_ref() {
-                            refresh_list_ui(list, &mgr.mirrors, &sf.borrow());
-                        }
-                        win.destroy();
-                    });
-                }
-                row.add_suffix(&load_btn);
-
-                let del_btn = gtk4::Button::from_icon_name("user-trash-symbolic");
-                del_btn.add_css_class("flat");
-                del_btn.add_css_class("error");
-                del_btn.set_valign(gtk4::Align::Center);
-                {
-                    let tpl_name = tpl.name.clone();
-                    let win = win.clone();
-                    del_btn.connect_clicked(move |_| {
-                        let _ = templates::MirrorTemplate::delete(&tpl_name);
-                        win.destroy();
-                    });
-                }
-                row.add_suffix(&del_btn);
-                tpl_list.append(&row);
-            }
-        }
-    };
-
-    populate_list();
-
-    {
-        let win_parent = win.clone();
-        let mm = mm.clone();
-        save_tpl_btn.connect_clicked(move |_| {
-            let entry = gtk4::Entry::new();
-            entry.set_placeholder_text(Some(tr!("Profile Name (e.g. Fast European Mirrors)")));
-            let dialog = adw::AlertDialog::new(
-                Some(tr!("Save Profile")),
-                Some(tr!("Enter a name for this profile:")),
-            );
-            dialog.set_extra_child(Some(&entry));
-            dialog.add_response("cancel", tr!("Cancel"));
-            dialog.add_response("save", tr!("Save"));
-            dialog.set_response_appearance("save", ResponseAppearance::Suggested);
-
-            let mm = mm.clone();
-            let win_to_destroy = win_parent.clone();
-            dialog.connect_response(None, move |_, response| {
-                if response == "save" {
-                    let name = entry.text();
-                    let mgr = mm.lock().unwrap_or_else(|e| e.into_inner());
-                    let _ = templates::MirrorTemplate::save(name.as_str(), &mgr.mirrors);
-                    win_to_destroy.destroy();
-                }
-            });
-            dialog.present(Some(&win_parent));
-        });
-    }
-
-    win.present();
-}
-
-fn show_history_window(parent: &adw::ApplicationWindow) {
-    let win = adw::Window::new();
-    win.set_transient_for(Some(parent));
-    win.set_modal(true);
-    win.set_title(Some(tr!("Transaction History")));
-    win.set_default_size(800, 600);
-
-    let toolbar_view = adw::ToolbarView::new();
-    win.set_content(Some(&toolbar_view));
-
-    let header = adw::HeaderBar::new();
-    toolbar_view.add_top_bar(&header);
-
-    let search_entry = gtk4::SearchEntry::new();
-    search_entry.set_placeholder_text(Some(tr!("Search packages...")));
-    header.set_title_widget(Some(&search_entry));
-
-    let main_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
-    main_box.set_margin_top(8);
-    main_box.set_margin_bottom(8);
-    main_box.set_margin_start(8);
-    main_box.set_margin_end(8);
-    toolbar_view.set_content(Some(&main_box));
-
-    let scroll = gtk4::ScrolledWindow::new();
-    scroll.set_vexpand(true);
-    main_box.append(&scroll);
-
-    let list_box = gtk4::ListBox::new();
-    list_box.set_selection_mode(gtk4::SelectionMode::None);
-    list_box.add_css_class("boxed-list");
-    scroll.set_child(Some(&list_box));
-
-    let entries = log_viewer::parse_pacman_log();
-
-    fn update_history_list(
-        list_box: &gtk4::ListBox,
-        entries: &[log_viewer::LogEntry],
-        query: &str,
-    ) {
-        while let Some(c) = list_box.first_child() {
-            list_box.remove(&c);
-        }
-        let query = query.to_lowercase();
-
-        let mut count = 0;
-        for entry in entries {
-            if !query.is_empty()
-                && !entry.package.to_lowercase().contains(&query)
-                && !entry.action.to_lowercase().contains(&query)
-            {
-                continue;
-            }
-            if count >= 200 {
-                break;
-            }
-            count += 1;
-
-            let row = adw::ActionRow::new();
-            row.set_title(&entry.package);
-            row.set_subtitle(&format!("{} • {}", entry.timestamp, entry.version_info));
-
-            let badge = gtk4::Label::new(Some(&entry.action));
-            match entry.action.as_str() {
-                "Installed" => badge.add_css_class("success"),
-                "Upgraded" => badge.add_css_class("accent"),
-                "Removed" => badge.add_css_class("error"),
-                _ => badge.add_css_class("dim-label"),
-            }
-            badge.set_valign(gtk4::Align::Center);
-            row.add_suffix(&badge);
-            list_box.append(&row);
-        }
-    }
-
-    update_history_list(&list_box, &entries, "");
-
-    let list_box_c = list_box.clone();
-    search_entry.connect_search_changed(move |e| {
-        update_history_list(&list_box_c, &entries, e.text().as_str());
-    });
-
-    win.present();
 }
 
 fn main() {
@@ -2106,8 +1332,6 @@ fn main() {
     i18n::init();
 
     let app = adw::Application::builder().application_id(APP_ID).build();
-
     app.connect_activate(build_ui);
-
     app.run();
 }
